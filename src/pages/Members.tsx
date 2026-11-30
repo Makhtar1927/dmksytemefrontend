@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { Search, Plus, MoreVertical, Shield, Loader2, X, Edit, Trash2, Power, CheckCircle, XCircle, ChevronDown, Copy, Key, Clock, UserCheck, Bell, Users, MapPin, Layers } from 'lucide-react';
+import { Search, Plus, MoreVertical, Shield, Loader2, X, Edit, Trash2, Power, CheckCircle, XCircle, Copy, Key, Clock, UserCheck, Bell, Users, MapPin, Layers } from 'lucide-react';
 import CustomSelect from '../components/CustomSelect';
 import CustomDatePicker from '../components/CustomDatePicker';
 import { supabase } from '../lib/supabase';
@@ -68,19 +68,7 @@ const Members = () => {
   const [sectorFilter, setSectorFilter] = useState('Tous les secteurs');
   const [sassFilter, setSassFilter] = useState('Tous les Sass');
   const [statusFilter, setStatusFilter] = useState('Tous les statuts');
-  const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
-  const statusDropdownRef = useRef<HTMLDivElement | null>(null);
   const [pendingCount, setPendingCount] = useState(0);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (statusDropdownRef.current && !statusDropdownRef.current.contains(event.target as Node)) {
-        setStatusDropdownOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   // Pagination state
   const [page, setPage] = useState(1);
@@ -801,50 +789,16 @@ const Members = () => {
             />
           </div>
           <div className="flex flex-wrap gap-2 w-full md:w-auto pb-2 md:pb-0">
-            <div className="relative flex-none" ref={statusDropdownRef}>
-              <button
-                type="button"
-                onClick={() => setStatusDropdownOpen((prev) => !prev)}
-                className={`inline-flex items-center gap-2 text-sm font-medium rounded-xl px-4 py-2.5 border outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary shadow-sm transition-all cursor-pointer ${
-                  statusFilter === 'En attente'
-                    ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/40 font-bold'
-                    : 'bg-background text-foreground border-border/50'
-                }`}
-              >
-                {statusFilter === 'En attente' && <Clock size={15} className="shrink-0" />}
-                {statusFilter === 'Actif' && <CheckCircle size={15} className="shrink-0" />}
-                {statusFilter === 'Inactif' && <XCircle size={15} className="shrink-0" />}
-                <span>{statusFilter}</span>
-                <ChevronDown size={15} className={`ml-1 opacity-70 transition-transform ${statusDropdownOpen ? 'rotate-180' : ''}`} />
-              </button>
-              {statusDropdownOpen && (
-                <div className="absolute left-0 mt-1.5 w-48 bg-card border border-border/50 rounded-xl shadow-xl z-30 py-1.5 overflow-hidden">
-                  {[
-                    { value: 'Tous les statuts', label: 'Tous les statuts', icon: null },
-                    { value: 'En attente', label: 'En attente', icon: <Clock size={15} className="shrink-0 opacity-80" /> },
-                    { value: 'Actif', label: 'Actif', icon: <CheckCircle size={15} className="shrink-0 opacity-80" /> },
-                    { value: 'Inactif', label: 'Inactif', icon: <XCircle size={15} className="shrink-0 opacity-80" /> },
-                  ].map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => {
-                        setStatusFilter(opt.value);
-                        setStatusDropdownOpen(false);
-                      }}
-                      className={`w-full text-left px-3.5 py-2 text-sm flex items-center gap-2.5 transition-colors ${
-                        statusFilter === opt.value
-                          ? 'bg-primary/10 text-primary font-semibold'
-                          : 'text-foreground hover:bg-muted/60 font-medium'
-                      }`}
-                    >
-                      {opt.icon}
-                      <span>{opt.label}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <CustomSelect
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={[
+                { value: 'Tous les statuts', label: 'Tous les statuts' },
+                { value: 'En attente', label: 'En attente', icon: <Clock size={14} className="shrink-0" /> },
+                { value: 'Actif', label: 'Actif', icon: <CheckCircle size={14} className="shrink-0" /> },
+                { value: 'Inactif', label: 'Inactif', icon: <XCircle size={14} className="shrink-0" /> },
+              ]}
+            />
             <CustomSelect
               value={roleFilter}
               onChange={setRoleFilter}
