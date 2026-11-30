@@ -343,9 +343,13 @@ const Members = () => {
         
         if (oldEmail && newEmail && oldEmail !== newEmail) {
           const API_URL = getApiUrl();
+          const { data: { session: adminSess } } = await supabase.auth.getSession();
           const updateEmailResponse = await fetch(`${API_URL}/api/users/update-email`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              ...(adminSess?.access_token ? { 'Authorization': `Bearer ${adminSess.access_token}` } : {})
+            },
             body: JSON.stringify({ oldEmail, newEmail })
           });
           
@@ -428,10 +432,12 @@ const Members = () => {
 
         // 3. Appel de l'API Backend pour créer le compte et insérer en DB simultanément
         const API_URL = getApiUrl();
+        const { data: { session: adminSess } } = await supabase.auth.getSession();
         const response = await fetch(`${API_URL}/api/users/create`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            ...(adminSess?.access_token ? { 'Authorization': `Bearer ${adminSess.access_token}` } : {})
           },
           body: JSON.stringify({
             email: loginEmail,
@@ -1216,10 +1222,12 @@ const Members = () => {
                 setResetError('');
                 try {
                   const API_URL = getApiUrl();
+                  const { data: { session: adminSess } } = await supabase.auth.getSession();
                   const response = await fetch(`${API_URL}/api/users/reset-password`, {
                     method: 'POST',
                     headers: {
                       'Content-Type': 'application/json',
+                      ...(adminSess?.access_token ? { 'Authorization': `Bearer ${adminSess.access_token}` } : {})
                     },
                     body: JSON.stringify({
                       adminEmail,

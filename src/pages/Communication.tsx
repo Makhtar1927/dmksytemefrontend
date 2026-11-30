@@ -42,9 +42,13 @@ const Communication = () => {
       setTestPushLoading(true);
       setTestPushStatus(null);
       const baseUrl = getApiUrl();
+      const { data: { session: s } } = await supabase.auth.getSession();
       const res = await fetch(`${baseUrl}/api/notifications/test-push`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(s?.access_token ? { 'Authorization': `Bearer ${s.access_token}` } : {})
+        },
         body: JSON.stringify({
           title: '🔥 Test Push DMK',
           body: 'Test de notification push en direct vers tous les appareils connectés !'
@@ -287,6 +291,14 @@ const Communication = () => {
       // Si une audience ciblée est vide, ne pas envoyer de push
       const shouldSkipPush = targetMemberIds !== null && targetMemberIds.length === 0;
 
+      // Récupérer le token admin pour les appels backend sécurisés
+      const { data: { session: adminSession } } = await supabase.auth.getSession();
+      const authToken = adminSession?.access_token ?? null;
+      const makeAuthHeaders = (): Record<string, string> => ({
+        'Content-Type': 'application/json',
+        ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {}),
+      });
+
       if (!shouldSkipPush) {
         // =========================================================
         // A. ENVOI AUX SMARTPHONES ANDROID / IOS (APP FLUTTER VIA FCM)
@@ -303,7 +315,7 @@ const Communication = () => {
           if (fcmTokens.length > 0) {
             await fetch(`${baseUrl}/api/notifications/fcm-send`, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'Content-Type': 'application/json', ...makeAuthHeaders() } as Record<string, string>,
               body: JSON.stringify({
                 tokens: fcmTokens,
                 payload: {
@@ -337,7 +349,7 @@ const Communication = () => {
           if (subscriptions.length > 0) {
             await fetch(`${baseUrl}/api/notifications/web-push-send`, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'Content-Type': 'application/json', ...makeAuthHeaders() } as Record<string, string>,
               body: JSON.stringify({
                 subscriptions,
                 payload: {
@@ -380,7 +392,7 @@ const Communication = () => {
 
             await fetch(`${baseUrl}/api/notifications/send`, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'Content-Type': 'application/json', ...makeAuthHeaders() } as Record<string, string>,
               body: JSON.stringify(messages),
             });
           }

@@ -344,6 +344,11 @@ const Scheduler = () => {
 
           // Déclencher l'envoi Push FCM (Mobile Flutter) et Web Push (PWA Member-Web)
           const baseUrl = getApiUrl();
+          const { data: { session: schedSess } } = await supabase.auth.getSession();
+          const makeSchedHeaders = (): Record<string, string> => ({
+            'Content-Type': 'application/json',
+            ...(schedSess?.access_token ? { 'Authorization': `Bearer ${schedSess.access_token}` } : {}),
+          });
 
           let targetMemberIds: string[] | null = null;
           if (formData.target_audience === 'Bureau Uniquement') {
@@ -367,7 +372,7 @@ const Scheduler = () => {
             if (fcmTokens.length > 0) {
               await fetch(`${baseUrl}/api/notifications/fcm-send`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', ...makeSchedHeaders() } as Record<string, string>,
                 body: JSON.stringify({
                   tokens: fcmTokens,
                   payload: {
@@ -396,7 +401,7 @@ const Scheduler = () => {
             if (subscriptions.length > 0) {
               await fetch(`${baseUrl}/api/notifications/web-push-send`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', ...makeSchedHeaders() } as Record<string, string>,
                 body: JSON.stringify({
                   subscriptions,
                   payload: {
