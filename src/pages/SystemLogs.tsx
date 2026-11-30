@@ -241,7 +241,7 @@ const SystemLogs = () => {
       )}
 
       {/* Filters Area */}
-      <div className="bg-card border border-border/50 rounded-2xl shadow-sm p-5 flex flex-col md:flex-row gap-4 relative overflow-hidden">
+      <div className="bg-card border border-border/50 rounded-2xl shadow-sm p-5 flex flex-col md:flex-row gap-4 relative">
         <div className="relative flex-1 z-10">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground opacity-70" size={18} />
           <input

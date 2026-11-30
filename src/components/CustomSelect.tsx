@@ -1,4 +1,5 @@
-import { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, Check } from 'lucide-react';
 
 export interface SelectOption {
@@ -27,15 +28,50 @@ export default function CustomSelect({
   fullWidth = false,
 }: CustomSelectProps) {
   const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState<{ top?: number; bottom?: number; left: number; minWidth: number }>({
+    top: 0,
+    left: 0,
+    minWidth: 160,
+  });
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const updatePosition = useCallback(() => {
+    if (!ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUp = spaceBelow < 220 && rect.top > 220;
+    const left = Math.min(rect.left, window.innerWidth - Math.max(rect.width, 180) - 8);
+    setCoords({
+      ...(openUp ? { bottom: window.innerHeight - rect.top + 6 } : { top: rect.bottom + 6 }),
+      left: Math.max(8, left),
+      minWidth: rect.width,
+    });
+  }, []);
 
   useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    if (!open) return;
+    updatePosition();
+    const handleOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        ref.current &&
+        !ref.current.contains(target) &&
+        (!menuRef.current || !menuRef.current.contains(target))
+      ) {
+        setOpen(false);
+      }
     };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
+    const handleScrollOrResize = () => updatePosition();
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('scroll', handleScrollOrResize, true);
+    window.addEventListener('resize', handleScrollOrResize);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('scroll', handleScrollOrResize, true);
+      window.removeEventListener('resize', handleScrollOrResize);
+    };
+  }, [open, updatePosition]);
 
   const selected = options.find((o) => o.value === value);
   const label = selected ? selected.label : placeholder;
@@ -64,26 +100,41 @@ export default function CustomSelect({
         />
       </button>
 
-      {open && (
-        <div className="absolute left-0 mt-1.5 min-w-full w-max max-w-xs max-h-60 overflow-y-auto bg-card border border-border/50 rounded-xl shadow-xl z-50 py-1.5">
-          {options.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => { onChange(opt.value); setOpen(false); }}
-              className={`w-full text-left px-3.5 py-2 text-sm flex items-center gap-2.5 transition-colors
-                ${value === opt.value
-                  ? 'bg-primary/10 text-primary font-semibold'
-                  : 'text-foreground hover:bg-muted/60 font-medium'
-                }`}
-            >
-              {opt.icon && <span className="shrink-0 opacity-80">{opt.icon}</span>}
-              <span className="flex-1">{opt.label}</span>
-              {value === opt.value && <Check size={13} className="shrink-0 text-primary" />}
-            </button>
-          ))}
-        </div>
-      )}
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            style={{
+              position: 'fixed',
+              ...(coords.top !== undefined ? { top: coords.top } : { bottom: coords.bottom }),
+              left: coords.left,
+              minWidth: coords.minWidth,
+              zIndex: 9999,
+            }}
+            className="w-max max-w-xs max-h-60 overflow-y-auto bg-card border border-border/50 rounded-xl shadow-xl py-1.5"
+          >
+            {options.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={`w-full text-left px-3.5 py-2 text-sm flex items-center gap-2.5 transition-colors
+                  ${value === opt.value
+                    ? 'bg-primary/10 text-primary font-semibold'
+                    : 'text-foreground hover:bg-muted/60 font-medium'
+                  }`}
+              >
+                {opt.icon && <span className="shrink-0 opacity-80">{opt.icon}</span>}
+                <span className="flex-1">{opt.label}</span>
+                {value === opt.value && <Check size={13} className="shrink-0 text-primary" />}
+              </button>
+            ))}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

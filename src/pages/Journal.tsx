@@ -94,8 +94,7 @@ const Journal = () => {
       </div>
 
       {/* Filters Area */}
-      <div className="bg-card border border-border/50 rounded-2xl shadow-sm p-5 flex flex-col md:flex-row gap-4 relative overflow-hidden">
-        <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-primary/5 rounded-full blur-3xl"></div>
+      <div className="bg-card border border-border/50 rounded-2xl shadow-sm p-5 flex flex-col md:flex-row gap-4 relative">
         <div className="relative flex-1 z-10">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground opacity-70" size={18} />
           <input 
@@ -107,7 +106,7 @@ const Journal = () => {
           />
         </div>
         
-        <div className="flex gap-3 overflow-x-auto pb-2 md:pb-0 hide-scrollbar relative z-10">
+        <div className="flex flex-wrap gap-3 relative z-10">
           <CustomSelect
             value={actionFilter}
             onChange={setActionFilter}
