@@ -9,6 +9,7 @@ import Scheduler from './pages/Scheduler';
 import Communication from './pages/Communication';
 import Settings from './pages/Settings';
 import Journal from './pages/Journal';
+import SystemLogs from './pages/SystemLogs';
 import Transactions from './pages/Transactions';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -35,6 +36,7 @@ function App() {
               <Route path="planificateur" element={<Scheduler />} />
               <Route path="communication" element={<Communication />} />
               <Route path="journal" element={<Journal />} />
+              <Route path="system-logs" element={<SystemLogs />} />
               <Route path="parametres" element={<Settings />} />
             </Route>
           </Routes>

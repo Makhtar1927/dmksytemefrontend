@@ -12,12 +12,14 @@ import {
   LogOut,
   ChevronLeft,
   Activity,
+  ShieldAlert,
   ShieldCheck,
   Banknote,
   CreditCard
 } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
+import { supabase } from '../lib/supabase';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 
@@ -27,6 +29,33 @@ const AdminLayout = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = React.useState(true);
+  const [alertCount, setAlertCount] = React.useState(0);
+
+  React.useEffect(() => {
+    const fetchAlertCount = async () => {
+      try {
+        const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+        const { count } = await supabase
+          .from('system_logs')
+          .select('*', { count: 'exact', head: true })
+          .in('level', ['SECURITY', 'ERROR'])
+          .gte('created_at', since);
+        if (typeof count === 'number') setAlertCount(count);
+      } catch {
+        // Silencieux si la table n'est pas encore accessible
+      }
+    };
+
+    fetchAlertCount();
+    const channel = supabase
+      .channel('admin_system_logs_badge')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'system_logs' }, () => fetchAlertCount())
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   const navigation = [
     { name: 'Vue d\'ensemble', href: '/', icon: LayoutDashboard },
@@ -36,6 +65,7 @@ const AdminLayout = () => {
     { name: 'Planificateur', href: '/planificateur', icon: Calendar },
     { name: 'Communication', href: '/communication', icon: MessageSquare },
     { name: 'Journal d\'Activité', href: '/journal', icon: Activity },
+    { name: 'Journal Système', href: '/system-logs', icon: ShieldAlert, badge: alertCount },
     { name: 'Paramètres', href: '/parametres', icon: Settings },
   ];
 
@@ -130,9 +160,14 @@ const AdminLayout = () => {
                         strokeWidth={isActive ? 2.5 : 2}
                       />
                       
-                      {/* Text */}
+                      {/* Text + Badge */}
                       {sidebarOpen && (
-                        <span className="tracking-wide">{item.name}</span>
+                        <span className="tracking-wide flex-1">{item.name}</span>
+                      )}
+                      {sidebarOpen && typeof item.badge === 'number' && item.badge > 0 && (
+                        <span className="ml-2 px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-rose-500 text-white">
+                          {item.badge > 99 ? '99+' : item.badge}
+                        </span>
                       )}
                     </>
                   )}
