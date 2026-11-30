@@ -15,6 +15,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
+import CustomSelect from '../components/CustomSelect';
 import { supabase } from '../lib/supabase';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -252,31 +253,20 @@ const SystemLogs = () => {
           />
         </div>
         <div className="flex flex-col sm:flex-row gap-3 z-10">
-          <div className="flex items-center space-x-2">
-            <Filter size={16} className="text-muted-foreground shrink-0" />
-            <select
-              value={levelFilter}
-              onChange={(e) => setLevelFilter(e.target.value)}
-              className="bg-background/50 border border-border/50 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/50"
-            >
-              {LEVELS.map((lvl) => (
-                <option key={lvl} value={lvl}>
-                  Niveau : {lvl}
-                </option>
-              ))}
-            </select>
-          </div>
-          <select
+          <CustomSelect
+            value={levelFilter}
+            onChange={setLevelFilter}
+            options={LEVELS.map((lvl, idx) => ({
+              value: lvl,
+              label: `Niveau : ${lvl}`,
+              ...(idx === 0 ? { icon: <Filter size={14} /> } : {}),
+            }))}
+          />
+          <CustomSelect
             value={sourceFilter}
-            onChange={(e) => setSourceFilter(e.target.value)}
-            className="bg-background/50 border border-border/50 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/50"
-          >
-            {SOURCES.map((src) => (
-              <option key={src} value={src}>
-                Source : {src}
-              </option>
-            ))}
-          </select>
+            onChange={setSourceFilter}
+            options={SOURCES.map(src => ({ value: src, label: `Source : ${src}` }))}
+          />
         </div>
       </div>
 

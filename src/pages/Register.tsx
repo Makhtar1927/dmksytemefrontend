@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Loader2, Mail, Lock, User, Phone, FileText, Coins, ArrowRight, ArrowLeft, CheckCircle, Clock, ShieldCheck, FileCheck, X } from 'lucide-react';
+import CustomSelect from '../components/CustomSelect';
 import { supabase } from '../lib/supabase';
 import { getApiUrl } from '../utils/apiUrl';
 
@@ -457,17 +458,27 @@ const Register = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-foreground/80 mb-1">Secteur / Dahira</label>
-                  <select name="sector" value={formData.sector} onChange={handleChange} className="w-full px-4 py-3 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none transition-all text-sm">
-                    <option value="">Sélectionner un secteur</option>
-                    {SECTORS.map(s => <option key={s} value={s}>{s}</option>)}
-                  </select>
+                  <CustomSelect
+                    value={formData.sector}
+                    onChange={(val) => setFormData(prev => ({ ...prev, sector: val }))}
+                    options={[
+                      { value: '', label: 'Sélectionner un secteur' },
+                      ...SECTORS.map(s => ({ value: s, label: s })),
+                    ]}
+                    fullWidth
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-foreground/80 mb-1">Sexe / Genre</label>
-                  <select name="gender" value={formData.gender} onChange={handleChange} className="w-full px-4 py-3 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none transition-all text-sm">
-                    <option value="Masculin">Masculin</option>
-                    <option value="Féminin">Féminin</option>
-                  </select>
+                  <CustomSelect
+                    value={formData.gender}
+                    onChange={(val) => setFormData(prev => ({ ...prev, gender: val }))}
+                    options={[
+                      { value: 'Masculin', label: 'Masculin' },
+                      { value: 'Féminin', label: 'Féminin' },
+                    ]}
+                    fullWidth
+                  />
                 </div>
               </div>
             </div>
@@ -517,17 +528,15 @@ const Register = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-foreground/80 mb-1">Groupe Sanguin</label>
-                  <select name="blood_type" value={formData.blood_type} onChange={handleChange} className="w-full px-3 py-2.5 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none text-sm">
-                    <option value="">Non spécifié</option>
-                    <option value="A+">A+</option>
-                    <option value="A-">A-</option>
-                    <option value="B+">B+</option>
-                    <option value="B-">B-</option>
-                    <option value="AB+">AB+</option>
-                    <option value="AB-">AB-</option>
-                    <option value="O+">O+</option>
-                    <option value="O-">O-</option>
-                  </select>
+                  <CustomSelect
+                    value={formData.blood_type}
+                    onChange={(val) => setFormData(prev => ({ ...prev, blood_type: val }))}
+                    options={[
+                      { value: '', label: 'Non spécifié' },
+                      ...['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bt => ({ value: bt, label: bt })),
+                    ]}
+                    fullWidth
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-foreground/80 mb-1">Date d'adhésion</label>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Search, Filter, Loader2, Activity, User, Calendar, MapPin, Tag } from 'lucide-react';
+import CustomSelect from '../components/CustomSelect';
 import { supabase } from '../lib/supabase';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -107,31 +108,24 @@ const Journal = () => {
         </div>
         
         <div className="flex gap-3 overflow-x-auto pb-2 md:pb-0 hide-scrollbar relative z-10">
-          <div className="flex items-center bg-background border border-border/50 rounded-xl px-4 py-2.5 shadow-sm transition-all focus-within:ring-2 focus-within:ring-primary/50">
-            <Filter size={16} className="text-muted-foreground mr-2.5 opacity-70" />
-            <select 
-              value={actionFilter}
-              onChange={(e) => setActionFilter(e.target.value)}
-              className="bg-transparent border-none text-sm font-medium text-foreground focus:outline-none cursor-pointer w-full"
-            >
-              {ACTION_TYPES.map(type => (
-                <option key={type} value={type}>{type === 'Tous' ? 'Toutes les Actions' : type}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center bg-background border border-border/50 rounded-xl px-4 py-2.5 shadow-sm transition-all focus-within:ring-2 focus-within:ring-primary/50">
-            <Tag size={16} className="text-muted-foreground mr-2.5 opacity-70" />
-            <select 
-              value={entityFilter}
-              onChange={(e) => setEntityFilter(e.target.value)}
-              className="bg-transparent border-none text-sm font-medium text-foreground focus:outline-none cursor-pointer w-full"
-            >
-              {ENTITY_TYPES.map(type => (
-                <option key={type} value={type}>{type === 'Tous' ? 'Toutes les Entités' : type}</option>
-              ))}
-            </select>
-          </div>
+          <CustomSelect
+            value={actionFilter}
+            onChange={setActionFilter}
+            options={ACTION_TYPES.map((type, idx) => ({
+              value: type,
+              label: type === 'Tous' ? 'Toutes les Actions' : type,
+              ...(idx === 0 ? { icon: <Filter size={14} /> } : {}),
+            }))}
+          />
+          <CustomSelect
+            value={entityFilter}
+            onChange={setEntityFilter}
+            options={ENTITY_TYPES.map((type, idx) => ({
+              value: type,
+              label: type === 'Tous' ? 'Toutes les Entités' : type,
+              ...(idx === 0 ? { icon: <Tag size={14} /> } : {}),
+            }))}
+          />
           
           <button 
             onClick={fetchLogs}

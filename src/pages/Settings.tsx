@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { createPrintWindow, printDocument } from '../utils/printUtils';
 import { Shield, Lock, Bell, Download, FileText, AlertTriangle, Loader2, Database, X, Users, Mail, Plus, CheckCircle, Smartphone } from 'lucide-react';
+import CustomSelect from '../components/CustomSelect';
 import { supabase } from '../lib/supabase';
 import { format } from 'date-fns';
 import { useAuth } from '../contexts/AuthContext';
@@ -1911,27 +1912,27 @@ const Settings = () => {
                       <div className="mb-5 bg-secondary/30 p-3 rounded-xl border border-border/40 space-y-3">
                         <div className="space-y-1.5">
                           <label className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wide">Secteur :</label>
-                          <select
+                          <CustomSelect
                             value={memberSectorFilter}
-                            onChange={(e) => setMemberSectorFilter(e.target.value)}
-                            className="w-full bg-background text-foreground text-xs font-semibold px-3 py-2 rounded-lg border border-border/60 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 cursor-pointer transition-all shadow-sm"
-                          >
-                            <option value="all">Tous les secteurs</option>
-                            {availableSectors.map(s => (
-                              <option key={s} value={s}>{s}</option>
-                            ))}
-                          </select>
+                            onChange={setMemberSectorFilter}
+                            options={[
+                              { value: 'all', label: 'Tous les secteurs' },
+                              ...availableSectors.map(s => ({ value: s, label: s })),
+                            ]}
+                            fullWidth
+                          />
                         </div>
                         <div className="space-y-1.5">
                           <label className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wide">Format du document :</label>
-                          <select
+                          <CustomSelect
                             value={memberReportType}
-                            onChange={(e) => setMemberReportType(e.target.value as 'directory' | 'attendance')}
-                            className="w-full bg-background text-foreground text-xs font-semibold px-3 py-2 rounded-lg border border-border/60 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 cursor-pointer transition-all shadow-sm"
-                          >
-                            <option value="directory">Annuaire Officiel</option>
-                            <option value="attendance">Feuille d'Émargement (Présence)</option>
-                          </select>
+                            onChange={(val) => setMemberReportType(val as 'directory' | 'attendance')}
+                            options={[
+                              { value: 'directory', label: 'Annuaire Officiel' },
+                              { value: 'attendance', label: "Feuille d'Émargement (Présence)" },
+                            ]}
+                            fullWidth
+                          />
                         </div>
                       </div>
                     </div>
@@ -1963,16 +1964,17 @@ const Settings = () => {
                       <div className="mb-5 bg-secondary/30 p-3 rounded-xl border border-border/40 space-y-3">
                         <div className="space-y-1.5">
                           <label className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wide">Exercice fiscal :</label>
-                          <select
+                          <CustomSelect
                             value={reportYear}
-                            onChange={(e) => setReportYear(e.target.value)}
-                            className="w-full bg-background text-foreground text-xs font-semibold px-3 py-2 rounded-lg border border-border/60 outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 cursor-pointer transition-all shadow-sm"
-                          >
-                            <option value={currentYear.toString()}>{currentYear} (En cours)</option>
-                            <option value={(currentYear - 1).toString()}>{currentYear - 1}</option>
-                            <option value={(currentYear - 2).toString()}>{currentYear - 2}</option>
-                            <option value="all">Tout l'historique consolidé</option>
-                          </select>
+                            onChange={setReportYear}
+                            options={[
+                              { value: currentYear.toString(), label: `${currentYear} (En cours)` },
+                              { value: (currentYear - 1).toString(), label: `${currentYear - 1}` },
+                              { value: (currentYear - 2).toString(), label: `${currentYear - 2}` },
+                              { value: 'all', label: "Tout l'historique consolidé" },
+                            ]}
+                            fullWidth
+                          />
                         </div>
                         <div className="space-y-1.5">
                           <label className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wide">Agrégation des flux :</label>

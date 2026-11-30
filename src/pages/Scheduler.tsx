@@ -1,6 +1,7 @@
 // DMK Web Admin - Scheduler Module
 import React, { useEffect, useState, useCallback } from 'react';
 import { Calendar as CalendarIcon, Clock, Plus, Loader2, X, Edit2, Trash2, Video, Users, Link2, Sparkles, Settings, UserCheck, Radio, CheckCircle } from 'lucide-react';
+import CustomSelect from '../components/CustomSelect';
 import { Calendar, dateFnsLocalizer } from 'react-big-calendar';
 import { format, parse, startOfWeek, getDay, isValid } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -560,13 +561,18 @@ const Scheduler = () => {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Type *</label>
-                <select name="event_type" value={formData.event_type} onChange={handleInputChange} className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 text-foreground font-semibold focus:ring-2 focus:ring-primary outline-none">
-                  <option value="Bureau">Réunion Bureau</option>
-                  <option value="Dahira">Dahira Mensuel</option>
-                  <option value="AG">Assemblée Générale</option>
-                  <option value="Magal">Magal / Gamou</option>
-                  <option value="Autre">Autre Événement</option>
-                </select>
+                <CustomSelect
+                  value={formData.event_type}
+                  onChange={(val) => setFormData(prev => ({ ...prev, event_type: val }))}
+                  options={[
+                    { value: 'Bureau', label: 'Réunion Bureau' },
+                    { value: 'Dahira', label: 'Dahira Mensuel' },
+                    { value: 'AG', label: 'Assemblée Générale' },
+                    { value: 'Magal', label: 'Magal / Gamou' },
+                    { value: 'Autre', label: 'Autre Événement' },
+                  ]}
+                  fullWidth
+                />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -586,30 +592,39 @@ const Scheduler = () => {
                   <Users size={16} className="mr-2 text-primary" />
                   Membres invités (Audience Cible)
                 </label>
-                <select name="target_audience" value={formData.target_audience} onChange={handleInputChange} className="w-full bg-background border border-border/50 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-foreground focus:ring-2 focus:ring-primary outline-none">
-                  <option value="Tous les membres">Tous les membres (AG, Dahira)</option>
-                  <option value="Bureau Uniquement">Membres du Bureau uniquement</option>
-                  <option value="Secteur Spécifique">Secteur spécifique</option>
-                  <option value="Membre Spécifique">Membre spécifique</option>
-                </select>
+                <CustomSelect
+                  value={formData.target_audience}
+                  onChange={(val) => setFormData(prev => ({ ...prev, target_audience: val }))}
+                  options={[
+                    { value: 'Tous les membres', label: 'Tous les membres (AG, Dahira)' },
+                    { value: 'Bureau Uniquement', label: 'Membres du Bureau uniquement' },
+                    { value: 'Secteur Spécifique', label: 'Secteur spécifique' },
+                    { value: 'Membre Spécifique', label: 'Membre spécifique' },
+                  ]}
+                  fullWidth
+                />
 
                 {formData.target_audience === 'Secteur Spécifique' && (
                   <div>
                     <label className="block text-xs font-semibold text-muted-foreground mb-1">Choisir le Secteur</label>
-                    <select name="target_sector" value={formData.target_sector} onChange={handleInputChange} className="w-full bg-background border border-border/50 rounded-xl px-3.5 py-2 text-sm font-semibold text-foreground outline-none">
-                      <option value="">-- Choisir un secteur --</option>
-                      {SECTORS.map(s => <option key={s} value={s}>{s}</option>)}
-                    </select>
+                    <CustomSelect
+                      value={formData.target_sector}
+                      onChange={(val) => setFormData(prev => ({ ...prev, target_sector: val }))}
+                      options={[{ value: '', label: '-- Choisir un secteur --' }, ...SECTORS.map(s => ({ value: s, label: s }))]}
+                      fullWidth
+                    />
                   </div>
                 )}
 
                 {formData.target_audience === 'Membre Spécifique' && (
                   <div>
                     <label className="block text-xs font-semibold text-muted-foreground mb-1">Choisir le Membre</label>
-                    <select name="target_member_id" value={formData.target_member_id} onChange={handleInputChange} className="w-full bg-background border border-border/50 rounded-xl px-3.5 py-2 text-sm font-semibold text-foreground outline-none">
-                      <option value="">-- Choisir un membre --</option>
-                      {membersList.map(m => <option key={m.id} value={m.id}>{m.first_name} {m.last_name} ({m.sector})</option>)}
-                    </select>
+                    <CustomSelect
+                      value={formData.target_member_id}
+                      onChange={(val) => setFormData(prev => ({ ...prev, target_member_id: val }))}
+                      options={[{ value: '', label: '-- Choisir un membre --' }, ...membersList.map(m => ({ value: m.id, label: `${m.first_name} ${m.last_name} (${m.sector})` }))]}
+                      fullWidth
+                    />
                   </div>
                 )}
               </div>

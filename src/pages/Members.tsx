@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
-import { Search, Plus, MoreVertical, Shield, Loader2, X, Edit, Trash2, Power, CheckCircle, XCircle, ChevronDown, Copy, Key, Clock, UserCheck, Bell } from 'lucide-react';
+import { Search, Plus, MoreVertical, Shield, Loader2, X, Edit, Trash2, Power, CheckCircle, XCircle, ChevronDown, Copy, Key, Clock, UserCheck, Bell, Users, MapPin, Layers } from 'lucide-react';
+import CustomSelect from '../components/CustomSelect';
 import { supabase } from '../lib/supabase';
 import { logActivity } from '../utils/logger';
 import { getApiUrl } from '../utils/apiUrl';
@@ -646,16 +647,21 @@ const Members = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-1">Rôle *</label>
-                  <select name="role" value={formData.role} onChange={handleInputChange} className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-primary outline-none">
-                    {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
-                  </select>
+                  <CustomSelect
+                    value={formData.role}
+                    onChange={(val) => setFormData(prev => ({ ...prev, role: val }))}
+                    options={ROLES.map(r => ({ value: r, label: r }))}
+                    fullWidth
+                  />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-1">Secteur</label>
-                  <select name="sector" value={formData.sector} onChange={handleInputChange} className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-primary outline-none">
-                    <option value="">Aucun secteur</option>
-                    {SECTORS.map(s => <option key={s} value={s}>{s}</option>)}
-                  </select>
+                  <CustomSelect
+                    value={formData.sector}
+                    onChange={(val) => setFormData(prev => ({ ...prev, sector: val }))}
+                    options={[{ value: '', label: 'Aucun secteur' }, ...SECTORS.map(s => ({ value: s, label: s }))]}
+                    fullWidth
+                  />
                 </div>
               </div>
               
@@ -692,17 +698,15 @@ const Members = () => {
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-muted-foreground mb-1">Groupe Sanguin</label>
-                    <select name="blood_type" value={formData.blood_type || ''} onChange={handleInputChange} className="w-full bg-secondary border border-border rounded-lg px-2 py-1.5 text-foreground focus:ring-2 focus:ring-primary outline-none text-sm">
-                      <option value="">Non spécifié</option>
-                      <option value="A+">A+</option>
-                      <option value="A-">A-</option>
-                      <option value="B+">B+</option>
-                      <option value="B-">B-</option>
-                      <option value="AB+">AB+</option>
-                      <option value="AB-">AB-</option>
-                      <option value="O+">O+</option>
-                      <option value="O-">O-</option>
-                    </select>
+                    <CustomSelect
+                      value={formData.blood_type || ''}
+                      onChange={(val) => setFormData(prev => ({ ...prev, blood_type: val }))}
+                      options={[
+                        { value: '', label: 'Non spécifié' },
+                        ...([ 'A+','A-','B+','B-','AB+','AB-','O+','O-'].map(v => ({ value: v, label: v }))),
+                      ]}
+                      fullWidth
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-muted-foreground mb-1">Date d'adhésion</label>
@@ -710,11 +714,16 @@ const Members = () => {
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-muted-foreground mb-1">Sexe</label>
-                    <select name="gender" value={formData.gender || ''} onChange={handleInputChange} className="w-full bg-secondary border border-border rounded-lg px-2 py-1.5 text-foreground focus:ring-2 focus:ring-primary outline-none text-sm">
-                      <option value="">Non spécifié</option>
-                      <option value="Masculin">Masculin</option>
-                      <option value="Féminin">Féminin</option>
-                    </select>
+                    <CustomSelect
+                      value={formData.gender || ''}
+                      onChange={(val) => setFormData(prev => ({ ...prev, gender: val }))}
+                      options={[
+                        { value: '', label: 'Non spécifié' },
+                        { value: 'Masculin', label: 'Masculin' },
+                        { value: 'Féminin', label: 'Féminin' },
+                      ]}
+                      fullWidth
+                    />
                   </div>
                 </div>
               </div>
@@ -823,35 +832,35 @@ const Members = () => {
                 </div>
               )}
             </div>
-            <select 
+            <CustomSelect
               value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-              className="bg-background text-foreground text-sm font-medium rounded-xl px-4 py-2.5 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary flex-none shadow-sm transition-all cursor-pointer"
-            >
-              <option value="Tous les rôles">Tous les rôles</option>
-              {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
-            </select>
-            <select 
+              onChange={setRoleFilter}
+              options={[
+                { value: 'Tous les rôles', label: 'Tous les rôles', icon: <Users size={14} /> },
+                ...ROLES.map(r => ({ value: r, label: r })),
+              ]}
+            />
+            <CustomSelect
               value={sectorFilter}
-              onChange={(e) => setSectorFilter(e.target.value)}
-              className="bg-background text-foreground text-sm font-medium rounded-xl px-4 py-2.5 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary flex-none shadow-sm transition-all cursor-pointer"
-            >
-              <option value="Tous les secteurs">Tous les secteurs</option>
-              {SECTORS.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
-            <select 
+              onChange={setSectorFilter}
+              options={[
+                { value: 'Tous les secteurs', label: 'Tous les secteurs', icon: <MapPin size={14} /> },
+                ...SECTORS.map(s => ({ value: s, label: s })),
+              ]}
+            />
+            <CustomSelect
               value={sassFilter}
-              onChange={(e) => setSassFilter(e.target.value)}
-              className="bg-background text-foreground text-sm font-medium rounded-xl px-4 py-2.5 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary flex-none whitespace-nowrap shadow-sm transition-all cursor-pointer"
-            >
-              <option value="Tous les Sass">Tous les Sass</option>
-              <option value="Magal/Gamou">Sass Magal/Gamou</option>
-              <option value="Ziaar">Sass Ziaar</option>
-              <option value="Keur S. Touba">Sass Keur S. Touba</option>
-              <option value="Cahier">Sass Cahier S. Mountakha</option>
-              <option value="Projets">Sass Projets</option>
-              <option value="Autres">Sass Autres</option>
-            </select>
+              onChange={setSassFilter}
+              options={[
+                { value: 'Tous les Sass', label: 'Tous les Sass', icon: <Layers size={14} /> },
+                { value: 'Magal/Gamou', label: 'Sass Magal/Gamou' },
+                { value: 'Ziaar', label: 'Sass Ziaar' },
+                { value: 'Keur S. Touba', label: 'Sass Keur S. Touba' },
+                { value: 'Cahier', label: 'Sass Cahier S. Mountakha' },
+                { value: 'Projets', label: 'Sass Projets' },
+                { value: 'Autres', label: 'Sass Autres' },
+              ]}
+            />
           </div>
         </div>
 

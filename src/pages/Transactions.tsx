@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
-import { Search, Loader2, X, Edit, Shield, CheckCircle, ArrowDownRight, ArrowUpRight, Lock, Mail, AlertTriangle, Trash2 } from 'lucide-react';
+import { Search, Loader2, X, Edit, Shield, CheckCircle, ArrowDownRight, ArrowUpRight, Lock, Mail, AlertTriangle, Trash2, Filter } from 'lucide-react';
+import CustomSelect from '../components/CustomSelect';
 import { supabase } from '../lib/supabase';
 import { getApiUrl } from '../utils/apiUrl';
 import { useAuth } from '../contexts/AuthContext';
@@ -450,17 +451,17 @@ const Transactions = () => {
               className="w-full pl-10 pr-4 py-2.5 bg-background border border-border/50 rounded-xl text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none text-foreground placeholder:text-muted-foreground transition-all shadow-sm"
             />
           </div>
-          <div className="flex space-x-3 w-full md:w-auto overflow-x-auto pb-2 md:pb-0 hide-scrollbar">
-            <select 
+          <div className="flex space-x-3 w-full md:w-auto pb-2 md:pb-0">
+            <CustomSelect
               value={typeFilter}
-              onChange={(e) => { setTypeFilter(e.target.value); setPage(1); }}
-              className="bg-background text-foreground text-sm font-medium rounded-xl px-4 py-2.5 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary flex-none shadow-sm transition-all cursor-pointer"
-            >
-              <option value="Tous les types">Tous les types</option>
-              <option value="Sass">Cotisations Sass</option>
-              <option value="Revenu">Encaissements Libres</option>
-              <option value="Dépense">Décaissements</option>
-            </select>
+              onChange={(val) => { setTypeFilter(val); setPage(1); }}
+              options={[
+                { value: 'Tous les types', label: 'Tous les types', icon: <Filter size={14} /> },
+                { value: 'Sass', label: 'Cotisations Sass' },
+                { value: 'Revenu', label: 'Encaissements Libres' },
+                { value: 'Dépense', label: 'Décaissements' },
+              ]}
+            />
           </div>
         </div>
 
@@ -615,29 +616,32 @@ const Transactions = () => {
                       <label className="block text-sm font-medium text-foreground mb-1">
                         Rubrique de la cotisation (Sass) *
                       </label>
-                      <select 
-                        required 
-                        value={editSassType} 
-                        onChange={e => setEditSassType(e.target.value)} 
-                        className="w-full bg-secondary border border-border rounded-lg px-3 py-2.5 text-foreground font-semibold focus:ring-2 focus:ring-primary outline-none cursor-pointer"
-                      >
-                        {editSassType && !SASS_RUBRIQUES.includes(editSassType) && (
-                          <option value={editSassType}>{editSassType}</option>
-                        )}
-                        {SASS_RUBRIQUES.map(rubric => (
-                          <option key={rubric} value={rubric}>{rubric}</option>
-                        ))}
-                      </select>
+                      <CustomSelect
+                        value={editSassType}
+                        onChange={setEditSassType}
+                        options={[
+                          ...(editSassType && !SASS_RUBRIQUES.includes(editSassType)
+                            ? [{ value: editSassType, label: editSassType }]
+                            : []),
+                          ...SASS_RUBRIQUES.map(rubric => ({ value: rubric, label: rubric })),
+                        ]}
+                        fullWidth
+                      />
                     </div>
 
                     <div>
                       <label className="block text-sm font-medium text-foreground mb-1">Statut (actuel: {editingTransaction.raw.status})</label>
-                      <select required value={editStatus} onChange={e => setEditStatus(e.target.value)} className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-primary outline-none">
-                        <option value="Validé">Validé</option>
-                        <option value="En attente">En attente</option>
-                        <option value="Rejeté">Rejeté</option>
-                        <option value="Annulé">Annulé</option>
-                      </select>
+                      <CustomSelect
+                        value={editStatus}
+                        onChange={setEditStatus}
+                        options={[
+                          { value: 'Validé', label: 'Validé' },
+                          { value: 'En attente', label: 'En attente' },
+                          { value: 'Rejeté', label: 'Rejeté' },
+                          { value: 'Annulé', label: 'Annulé' },
+                        ]}
+                        fullWidth
+                      />
                     </div>
                   </>
                 )}

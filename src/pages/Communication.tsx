@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Send, MessageSquare, AlertTriangle, Loader2, Bell, Flame } from 'lucide-react';
+import CustomSelect from '../components/CustomSelect';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { logActivity } from '../utils/logger';
@@ -434,57 +435,51 @@ const Communication = () => {
           <form onSubmit={handleSendMessage} className="space-y-5 relative z-10">
             <div>
               <label className="block text-sm font-semibold text-foreground mb-1.5">Type de Message</label>
-              <select 
-                name="type" 
-                value={formData.type} 
-                onChange={handleInputChange} 
-                className="w-full bg-background border border-border/50 rounded-xl px-4 py-3 text-foreground focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all shadow-sm cursor-pointer"
-              >
-                <option value="Push Application">Push Notification (App Mobile)</option>
-              </select>
+              <CustomSelect
+                value={formData.type}
+                onChange={(val) => setFormData(prev => ({ ...prev, type: val }))}
+                options={[{ value: 'Push Application', label: 'Push Notification (App Mobile)' }]}
+                fullWidth
+              />
             </div>
             
             <div>
               <label className="block text-sm font-semibold text-foreground mb-1.5">Audience Cible</label>
-              <select 
-                name="target_audience" 
-                value={formData.target_audience} 
-                onChange={handleInputChange} 
-                className="w-full bg-background border border-border/50 rounded-xl px-4 py-3 text-foreground focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all shadow-sm cursor-pointer"
-              >
-                <option value="Tous les membres">Tous les membres (AG, Dahira)</option>
-                <option value="Bureau Uniquement">Membres du Bureau uniquement</option>
-                <option value="Secteur Spécifique">Secteur spécifique</option>
-                <option value="Membre Spécifique">Membre spécifique</option>
-                <option value="Retardataires Sass">Retardataires (Sass)</option>
-              </select>
+              <CustomSelect
+                value={formData.target_audience}
+                onChange={(val) => setFormData(prev => ({ ...prev, target_audience: val }))}
+                options={[
+                  { value: 'Tous les membres', label: 'Tous les membres (AG, Dahira)' },
+                  { value: 'Bureau Uniquement', label: 'Membres du Bureau uniquement' },
+                  { value: 'Secteur Spécifique', label: 'Secteur spécifique' },
+                  { value: 'Membre Spécifique', label: 'Membre spécifique' },
+                  { value: 'Retardataires Sass', label: 'Retardataires (Sass)' },
+                ]}
+                fullWidth
+              />
             </div>
 
             {formData.target_audience === 'Secteur Spécifique' && (
               <div className="animate-in fade-in slide-in-from-top-2 duration-300">
                 <label className="block text-sm font-semibold text-foreground mb-1.5">Sélectionnez le Secteur</label>
-                <select 
-                  value={selectedSector} 
-                  onChange={(e) => setSelectedSector(e.target.value)} 
-                  className="w-full bg-background border border-border/50 rounded-xl px-4 py-3 text-foreground focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all shadow-sm cursor-pointer"
-                >
-                  <option value="">-- Choisir un secteur --</option>
-                  {SECTORS.map(s => <option key={s} value={s}>{s}</option>)}
-                </select>
+                <CustomSelect
+                  value={selectedSector}
+                  onChange={setSelectedSector}
+                  options={[{ value: '', label: '-- Choisir un secteur --' }, ...SECTORS.map(s => ({ value: s, label: s }))]}
+                  fullWidth
+                />
               </div>
             )}
 
             {formData.target_audience === 'Membre Spécifique' && (
               <div className="animate-in fade-in slide-in-from-top-2 duration-300">
                 <label className="block text-sm font-semibold text-foreground mb-1.5">Sélectionnez le Membre</label>
-                <select 
-                  value={selectedMember} 
-                  onChange={(e) => setSelectedMember(e.target.value)} 
-                  className="w-full bg-background border border-border/50 rounded-xl px-4 py-3 text-foreground focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all shadow-sm cursor-pointer"
-                >
-                  <option value="">-- Choisir un membre --</option>
-                  {membersList.map(m => <option key={m.id} value={m.id}>{m.first_name} {m.last_name} ({m.sector})</option>)}
-                </select>
+                <CustomSelect
+                  value={selectedMember}
+                  onChange={setSelectedMember}
+                  options={[{ value: '', label: '-- Choisir un membre --' }, ...membersList.map(m => ({ value: m.id, label: `${m.first_name} ${m.last_name} (${m.sector})` }))]}
+                  fullWidth
+                />
               </div>
             )}
 
