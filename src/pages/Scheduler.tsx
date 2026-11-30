@@ -2,6 +2,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Calendar as CalendarIcon, Clock, Plus, Loader2, X, Edit2, Trash2, Video, Users, Link2, Sparkles, Settings, UserCheck, Radio, CheckCircle } from 'lucide-react';
 import CustomSelect from '../components/CustomSelect';
+import CustomDatePicker from '../components/CustomDatePicker';
 import { Calendar, dateFnsLocalizer } from 'react-big-calendar';
 import { format, parse, startOfWeek, getDay, isValid } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -578,11 +579,20 @@ const Scheduler = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Date et Heure de début *</label>
-                  <input required name="event_date" value={formData.event_date} onChange={handleInputChange} type="datetime-local" className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 text-foreground font-semibold focus:ring-2 focus:ring-primary outline-none" />
+                  <CustomDatePicker
+                    mode="datetime"
+                    value={formData.event_date}
+                    onChange={(val) => setFormData(prev => ({ ...prev, event_date: val }))}
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Date et Heure de fin *</label>
-                  <input required name="end_date" value={formData.end_date} onChange={handleInputChange} min={formData.event_date || undefined} type="datetime-local" className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 text-foreground font-semibold focus:ring-2 focus:ring-primary outline-none" />
+                  <CustomDatePicker
+                    mode="datetime"
+                    value={formData.end_date}
+                    min={formData.event_date || undefined}
+                    onChange={(val) => setFormData(prev => ({ ...prev, end_date: val }))}
+                  />
                 </div>
               </div>
 

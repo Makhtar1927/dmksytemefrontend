@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Loader2, Mail, Lock, User, Phone, FileText, Coins, ArrowRight, ArrowLeft, CheckCircle, Clock, ShieldCheck, FileCheck, X } from 'lucide-react';
 import CustomSelect from '../components/CustomSelect';
+import CustomDatePicker from '../components/CustomDatePicker';
 import { supabase } from '../lib/supabase';
 import { getApiUrl } from '../utils/apiUrl';
 
@@ -493,7 +494,10 @@ const Register = () => {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-foreground/80 mb-1">Date de naissance</label>
-                  <input name="birth_date" value={formData.birth_date} onChange={handleChange} type="date" className="w-full px-3 py-2.5 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none text-sm" />
+                  <CustomDatePicker
+                    value={formData.birth_date}
+                    onChange={(val) => setFormData(prev => ({ ...prev, birth_date: val }))}
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-foreground/80 mb-1">Lieu de naissance</label>
@@ -517,11 +521,17 @@ const Register = () => {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-foreground/80 mb-1">Délivrance CNI</label>
-                  <input name="cni_issue_date" value={formData.cni_issue_date} onChange={handleChange} type="date" className="w-full px-3 py-2.5 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none text-sm" />
+                  <CustomDatePicker
+                    value={formData.cni_issue_date}
+                    onChange={(val) => setFormData(prev => ({ ...prev, cni_issue_date: val }))}
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-foreground/80 mb-1">Expiration CNI</label>
-                  <input name="cni_expiry_date" value={formData.cni_expiry_date} onChange={handleChange} type="date" className="w-full px-3 py-2.5 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none text-sm" />
+                  <CustomDatePicker
+                    value={formData.cni_expiry_date}
+                    onChange={(val) => setFormData(prev => ({ ...prev, cni_expiry_date: val }))}
+                  />
                 </div>
               </div>
 
@@ -540,7 +550,10 @@ const Register = () => {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-foreground/80 mb-1">Date d'adhésion</label>
-                  <input name="join_date" value={formData.join_date} onChange={handleChange} type="date" className="w-full px-3 py-2.5 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none text-sm" />
+                  <CustomDatePicker
+                    value={formData.join_date}
+                    onChange={(val) => setFormData(prev => ({ ...prev, join_date: val }))}
+                  />
                 </div>
               </div>
             </div>
