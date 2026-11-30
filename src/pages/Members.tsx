@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { Search, Plus, MoreVertical, Shield, Loader2, X, Edit, Trash2, Power, CheckCircle, Copy, Key, Clock, UserCheck, Bell } from 'lucide-react';
+import { Search, Plus, MoreVertical, Shield, Loader2, X, Edit, Trash2, Power, CheckCircle, XCircle, ChevronDown, Copy, Key, Clock, UserCheck, Bell } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { logActivity } from '../utils/logger';
 import { getApiUrl } from '../utils/apiUrl';
@@ -66,7 +66,19 @@ const Members = () => {
   const [sectorFilter, setSectorFilter] = useState('Tous les secteurs');
   const [sassFilter, setSassFilter] = useState('Tous les Sass');
   const [statusFilter, setStatusFilter] = useState('Tous les statuts');
+  const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
+  const statusDropdownRef = useRef<HTMLDivElement | null>(null);
   const [pendingCount, setPendingCount] = useState(0);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (statusDropdownRef.current && !statusDropdownRef.current.contains(event.target as Node)) {
+        setStatusDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Pagination state
   const [page, setPage] = useState(1);
@@ -751,7 +763,7 @@ const Members = () => {
         </div>
       )}
 
-      <div className="bg-card border border-border/50 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+      <div className="bg-card border border-border/50 rounded-2xl shadow-sm flex flex-col">
         <div className="p-5 border-b border-border/50 flex flex-col md:flex-row items-center justify-between gap-4 bg-muted/10">
           <div className="relative w-full md:w-80">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground opacity-70" size={18} />
@@ -766,21 +778,51 @@ const Members = () => {
               className="w-full pl-10 pr-4 py-2.5 bg-background border border-border/50 rounded-xl text-sm focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none text-foreground placeholder:text-muted-foreground transition-all shadow-sm"
             />
           </div>
-          <div className="flex flex-wrap gap-2 w-full md:w-auto overflow-x-auto pb-2 md:pb-0 hide-scrollbar">
-            <select 
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className={`text-sm font-medium rounded-xl px-4 py-2.5 border outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary flex-none shadow-sm transition-all cursor-pointer ${
-                statusFilter === 'En attente'
-                  ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/40 font-bold'
-                  : 'bg-background text-foreground border-border/50'
-              }`}
-            >
-              <option value="Tous les statuts">Tous les statuts</option>
-              <option value="En attente">⏳ En attente</option>
-              <option value="Actif">✅ Actif</option>
-              <option value="Inactif">❌ Inactif</option>
-            </select>
+          <div className="flex flex-wrap gap-2 w-full md:w-auto pb-2 md:pb-0">
+            <div className="relative flex-none" ref={statusDropdownRef}>
+              <button
+                type="button"
+                onClick={() => setStatusDropdownOpen((prev) => !prev)}
+                className={`inline-flex items-center gap-2 text-sm font-medium rounded-xl px-4 py-2.5 border outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary shadow-sm transition-all cursor-pointer ${
+                  statusFilter === 'En attente'
+                    ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/40 font-bold'
+                    : 'bg-background text-foreground border-border/50'
+                }`}
+              >
+                {statusFilter === 'En attente' && <Clock size={15} className="shrink-0" />}
+                {statusFilter === 'Actif' && <CheckCircle size={15} className="shrink-0" />}
+                {statusFilter === 'Inactif' && <XCircle size={15} className="shrink-0" />}
+                <span>{statusFilter}</span>
+                <ChevronDown size={15} className={`ml-1 opacity-70 transition-transform ${statusDropdownOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {statusDropdownOpen && (
+                <div className="absolute left-0 mt-1.5 w-48 bg-card border border-border/50 rounded-xl shadow-xl z-30 py-1.5 overflow-hidden">
+                  {[
+                    { value: 'Tous les statuts', label: 'Tous les statuts', icon: null },
+                    { value: 'En attente', label: 'En attente', icon: <Clock size={15} className="shrink-0 opacity-80" /> },
+                    { value: 'Actif', label: 'Actif', icon: <CheckCircle size={15} className="shrink-0 opacity-80" /> },
+                    { value: 'Inactif', label: 'Inactif', icon: <XCircle size={15} className="shrink-0 opacity-80" /> },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => {
+                        setStatusFilter(opt.value);
+                        setStatusDropdownOpen(false);
+                      }}
+                      className={`w-full text-left px-3.5 py-2 text-sm flex items-center gap-2.5 transition-colors ${
+                        statusFilter === opt.value
+                          ? 'bg-primary/10 text-primary font-semibold'
+                          : 'text-foreground hover:bg-muted/60 font-medium'
+                      }`}
+                    >
+                      {opt.icon}
+                      <span>{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <select 
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
