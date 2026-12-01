@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { Search, Plus, MoreVertical, Shield, Loader2, X, Edit, Trash2, Power, CheckCircle, XCircle, Copy, Key, Clock, UserCheck, Bell, Users, MapPin, Layers } from 'lucide-react';
+import { Search, Plus, MoreVertical, Shield, Loader2, X, Edit, Trash2, Power, CheckCircle, XCircle, Copy, Key, Clock, UserCheck, Bell, Users, MapPin, Layers, MessageCircle, RefreshCw } from 'lucide-react';
 import CustomSelect from '../components/CustomSelect';
 import CustomDatePicker from '../components/CustomDatePicker';
 import { supabase } from '../lib/supabase';
@@ -33,6 +33,8 @@ type Member = {
   sass_projets?: number;
   sass_autres?: number;
   password?: string;
+  must_change_password?: boolean;
+  temp_password_expires_at?: string | null;
 };
 
 const SECTORS = [
@@ -114,12 +116,13 @@ const Members = () => {
   const [isRevealing, setIsRevealing] = useState(false);
   const [revealedPasswords, setRevealedPasswords] = useState<Record<string, string>>({});
 
-  // Reset Password Modal state
+  // Reset Password Modal state (Gestion mot de passe oublié)
   const [resetModalOpen, setResetModalOpen] = useState(false);
-  const [resetMemberId, setResetMemberId] = useState<string | null>(null);
-  const [resetNewPassword, setResetNewPassword] = useState('');
+  const [resetMember, setResetMember] = useState<Member | null>(null);
+  const [tempPasswordResult, setTempPasswordResult] = useState<{ tempPassword: string; expiresAt: string } | null>(null);
   const [resetError, setResetError] = useState('');
   const [isResetting, setIsResetting] = useState(false);
+  const [copiedMsg, setCopiedMsg] = useState(false);
 
   // Action Menu State
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
@@ -966,15 +969,14 @@ const Members = () => {
                             className="w-full text-left px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary/80 flex items-center transition-colors"
                             onClick={() => {
                               setActiveDropdown(null);
-                              setResetMemberId(member.id);
-                              setAdminEmail('');
-                              setAdminPassword('');
-                              setResetNewPassword('');
+                              setResetMember(member);
+                              setTempPasswordResult(null);
                               setResetError('');
+                              setCopiedMsg(false);
                               setResetModalOpen(true);
                             }}
                           >
-                            <Key size={14} className="mr-2.5 text-indigo-500" /> Modifier Mot de passe
+                            <Key size={14} className="mr-2.5 text-indigo-500" /> Gestion mot de passe oublié
                           </button>
                           <div className="border-t border-border/50 my-1.5"></div>
                           <button 
@@ -1208,139 +1210,227 @@ const Members = () => {
         </div>
       )}
 
-      {/* Reset Password Modal */}
-      {resetModalOpen && (
+      {/* Card Gestion mot de passe oublié */}
+      {resetModalOpen && resetMember && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4">
-          <div className="bg-card w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl border border-border/50 relative animate-in zoom-in-95 duration-200 hide-scrollbar">
+          <div className="bg-card w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl border border-border/50 relative animate-in zoom-in-95 duration-200 hide-scrollbar">
             <div className="sticky top-0 left-0 w-full h-1 bg-gradient-to-r from-primary to-indigo-500 z-10"></div>
             <div className="p-6">
-              <h3 className="text-xl font-bold mb-2 text-foreground flex items-center">
-                <Key size={20} className="mr-2 text-indigo-500" />
-                Modifier le Mot de Passe
-              </h3>
-              <p className="text-sm text-muted-foreground mb-6">
-                Cela modifiera le mot de passe du membre et le déconnectera automatiquement de tous ses appareils actuels.
-              </p>
-              
+              <div className="flex items-start justify-between gap-3 mb-4">
+                <div>
+                  <h3 className="text-xl font-bold text-foreground flex items-center gap-2">
+                    <Key size={20} className="text-indigo-500 shrink-0" />
+                    Gestion mot de passe oublié
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Générez un mot de passe temporaire valide 24h et envoyez-le directement au membre sur WhatsApp.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setResetModalOpen(false)}
+                  className="p-1.5 rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* Carte d'information du membre */}
+              <div className="rounded-xl border border-border/60 bg-secondary/50 p-4 mb-5 space-y-2 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-foreground text-base">
+                    {resetMember.first_name} {resetMember.last_name}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary">
+                    {resetMember.dmk_id}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-muted-foreground pt-1">
+                  <div>
+                    <span className="font-semibold text-foreground">Email :</span>{' '}
+                    {resetMember.email || <span className="text-red-500">Non renseigné</span>}
+                  </div>
+                  <div>
+                    <span className="font-semibold text-foreground">Téléphone :</span>{' '}
+                    {resetMember.phone || <span className="text-amber-500">Non renseigné</span>}
+                  </div>
+                </div>
+                {resetMember.must_change_password && (
+                  <div className="pt-2 mt-2 border-t border-border/50 flex items-center gap-2 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                    <Clock size={14} className="shrink-0" />
+                    <span>
+                      Mot de passe temporaire déjà actif
+                      {resetMember.temp_password_expires_at
+                        ? ` (expire le ${new Date(resetMember.temp_password_expires_at).toLocaleString('fr-FR')})`
+                        : ''}
+                    </span>
+                  </div>
+                )}
+              </div>
+
               {resetError && (
-                <div className="bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 p-3 rounded-xl text-sm mb-5 border border-red-100 dark:border-red-500/20 font-medium flex items-center">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 shrink-0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                  {resetError}
+                <div className="bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 p-3 rounded-xl text-sm mb-5 border border-red-100 dark:border-red-500/20 font-medium flex items-center gap-2">
+                  <XCircle size={16} className="shrink-0" />
+                  <span>{resetError}</span>
                 </div>
               )}
 
-              <form onSubmit={async (e) => {
-                e.preventDefault();
-                if (!adminEmail || !adminPassword || !resetNewPassword) {
-                  setResetError('Veuillez remplir tous les champs');
-                  return;
-                }
-
-                setIsResetting(true);
-                setResetError('');
-                try {
-                  const API_URL = getApiUrl();
-                  const { data: { session: adminSess } } = await supabase.auth.getSession();
-                  const response = await fetch(`${API_URL}/api/users/reset-password`, {
-                    method: 'POST',
-                    headers: {
-                      'Content-Type': 'application/json',
-                      ...(adminSess?.access_token ? { 'Authorization': `Bearer ${adminSess.access_token}` } : {})
-                    },
-                    body: JSON.stringify({
-                      adminEmail,
-                      adminPassword,
-                      targetUserId: resetMemberId,
-                      newPassword: resetNewPassword
-                    })
-                  });
-
-                  if (!response.ok) {
-                    const errData = await response.json();
-                    throw new Error(errData.error || errData.message || 'Erreur lors de la réinitialisation');
-                  }
-
-                  setRevealedPasswords(prev => {
-                    if (prev[resetMemberId!]) {
-                      return { ...prev, [resetMemberId!]: resetNewPassword };
-                    }
-                    return prev;
-                  });
-
-                  alert("Mot de passe modifié avec succès ! L'utilisateur a été déconnecté de tous ses appareils.");
-                  setResetModalOpen(false);
-                } catch (err: any) {
-                  setResetError(err.message);
-                } finally {
-                  setIsResetting(false);
-                }
-              }}>
+              {!tempPasswordResult ? (
                 <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-semibold mb-1.5 text-foreground">Nouveau Mot de Passe (pour le membre)</label>
-                    <input 
-                      type="text" 
-                      id="new_member_password"
-                      name="new_member_password"
-                      autoComplete="new-password"
-                      value={resetNewPassword} 
-                      onChange={e => setResetNewPassword(e.target.value)} 
-                      className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all text-foreground"
-                      placeholder="Ex: DMK-12345"
-                    />
+                  <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 p-4 text-xs text-muted-foreground space-y-1.5">
+                    <p className="font-semibold text-foreground">Comment ça fonctionne :</p>
+                    <p>• Un mot de passe temporaire unique valable <strong>24 heures</strong> sera créé.</p>
+                    <p>• Les sessions actuelles du membre seront déconnectées.</p>
+                    <p>• À sa connexion, le membre devra obligatoirement choisir son propre nouveau mot de passe.</p>
                   </div>
 
-                  <div className="pt-4 border-t border-border/50">
-                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">Vérification Administrateur</p>
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block text-sm font-semibold mb-1.5 text-foreground">Votre Email Admin</label>
-                        <input 
-                          type="email" 
-                          id="admin_reset_email"
-                          name="admin_reset_email"
-                          autoComplete="username"
-                          value={adminEmail} 
-                          onChange={e => setAdminEmail(e.target.value)} 
-                          className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all text-foreground"
-                          placeholder="admin@dmk.sn"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-semibold mb-1.5 text-foreground">Votre Mot de Passe Admin</label>
-                        <input 
-                          type="password" 
-                          id="admin_reset_password"
-                          name="admin_reset_password"
-                          autoComplete="current-password"
-                          value={adminPassword} 
-                          onChange={e => setAdminPassword(e.target.value)} 
-                          className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all text-foreground"
-                          placeholder="••••••••"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex justify-end space-x-3 pt-6 mt-2 border-t border-border/50">
-                    <button 
+                  <div className="flex justify-end gap-3 pt-2">
+                    <button
                       type="button"
                       onClick={() => setResetModalOpen(false)}
-                      className="px-5 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-secondary hover:text-foreground rounded-xl transition-colors"
+                      className="px-4 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-secondary hover:text-foreground rounded-xl transition-colors"
                     >
-                      Annuler
+                      Fermer
                     </button>
-                    <button 
-                      type="submit"
-                      disabled={isResetting}
-                      className="bg-gradient-to-r from-primary to-indigo-600 text-white px-5 py-2.5 text-sm font-semibold rounded-xl flex items-center hover:opacity-90 transition-all disabled:opacity-50 shadow-sm"
+                    <button
+                      type="button"
+                      disabled={isResetting || !resetMember.email}
+                      onClick={async () => {
+                        setIsResetting(true);
+                        setResetError('');
+                        try {
+                          const API_URL = getApiUrl();
+                          const { data: { session: adminSess } } = await supabase.auth.getSession();
+                          const response = await fetch(`${API_URL}/api/users/temp-password`, {
+                            method: 'POST',
+                            headers: {
+                              'Content-Type': 'application/json',
+                              ...(adminSess?.access_token ? { Authorization: `Bearer ${adminSess.access_token}` } : {}),
+                            },
+                            body: JSON.stringify({ targetUserId: resetMember.id }),
+                          });
+
+                          const data = await response.json();
+                          if (!response.ok) {
+                            throw new Error(data.error || data.message || 'Erreur lors de la génération.');
+                          }
+
+                          setTempPasswordResult({
+                            tempPassword: data.tempPassword,
+                            expiresAt: data.expiresAt,
+                          });
+                          setRevealedPasswords((prev) =>
+                            prev[resetMember.id] ? { ...prev, [resetMember.id]: data.tempPassword } : prev
+                          );
+                          await logActivity('MODIFICATION', 'MEMBRE', `Génération mot de passe temporaire (24h) pour ${resetMember.first_name} ${resetMember.last_name}`);
+                          void fetchMembers();
+                        } catch (err: any) {
+                          setResetError(err.message || 'Erreur réseau.');
+                        } finally {
+                          setIsResetting(false);
+                        }
+                      }}
+                      className="bg-gradient-to-r from-primary to-indigo-600 text-white px-5 py-2.5 text-sm font-semibold rounded-xl flex items-center gap-2 hover:opacity-90 transition-all disabled:opacity-50 shadow-sm cursor-pointer"
                     >
-                      {isResetting ? <Loader2 size={16} className="animate-spin mr-2" /> : <Shield size={16} className="mr-2" />}
-                      Modifier et Déconnecter
+                      {isResetting ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
+                      Générer un mot de passe temporaire (24h)
                     </button>
                   </div>
                 </div>
-              </form>
+              ) : (
+                (() => {
+                  const expiryFormatted = new Date(tempPasswordResult.expiresAt).toLocaleString('fr-FR', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  });
+                  const rawPhoneDigits = (resetMember.phone || '').replace(/[^\d]/g, '');
+                  const cleanPhone = rawPhoneDigits.startsWith('00') ? rawPhoneDigits.slice(2) : rawPhoneDigits;
+                  const waPhone = cleanPhone.length === 9 ? `221${cleanPhone}` : cleanPhone;
+                  const waText = [
+                    `Assalamu alaykum ${resetMember.first_name} ${resetMember.last_name},`,
+                    ``,
+                    `Voici vos accès temporaires pour votre Espace Membre DMK :`,
+                    `• Lien de connexion : https://dmksysteme.com/login`,
+                    `• Identifiant : ${resetMember.dmk_id || resetMember.email}`,
+                    `• Mot de passe temporaire : ${tempPasswordResult.tempPassword}`,
+                    `• Validité : 24 heures (jusqu'au ${expiryFormatted})`,
+                    ``,
+                    `Dès votre connexion, une page vous demandera de choisir et confirmer votre nouveau mot de passe personnel.`,
+                  ].join('\n');
+                  const waUrl = waPhone ? `https://wa.me/${waPhone}?text=${encodeURIComponent(waText)}` : '';
+
+                  return (
+                    <div className="space-y-4">
+                      <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                            <CheckCircle size={14} /> Mot de passe temporaire prêt (24h)
+                          </span>
+                          <span className="text-[11px] font-medium text-muted-foreground">
+                            Expire le {expiryFormatted}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between bg-background/80 rounded-lg px-3.5 py-2.5 border border-border/50">
+                          <code className="text-lg font-black tracking-wider text-foreground">
+                            {tempPasswordResult.tempPassword}
+                          </code>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(tempPasswordResult.tempPassword);
+                            }}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                          >
+                            <Copy size={13} /> Copier
+                          </button>
+                        </div>
+                      </div>
+
+                      <div>
+                        <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">
+                          Message WhatsApp prêt à envoyer
+                        </p>
+                        <pre className="whitespace-pre-wrap font-sans text-xs bg-secondary/70 border border-border/50 rounded-xl p-3.5 text-foreground leading-relaxed">
+                          {waText}
+                        </pre>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-border/50">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(waText);
+                            setCopiedMsg(true);
+                            setTimeout(() => setCopiedMsg(false), 2000);
+                          }}
+                          className="px-4 py-2.5 text-sm font-semibold bg-secondary hover:bg-muted text-foreground rounded-xl inline-flex items-center gap-2 transition-colors"
+                        >
+                          <Copy size={15} />
+                          {copiedMsg ? 'Message copié !' : 'Copier le message'}
+                        </button>
+                        {waUrl ? (
+                          <a
+                            href={waUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 text-sm font-semibold rounded-xl inline-flex items-center gap-2 shadow-sm transition-colors"
+                          >
+                            <MessageCircle size={16} />
+                            Envoyer sur WhatsApp
+                          </a>
+                        ) : (
+                          <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                            Numéro manquant — utilisez « Copier le message »
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()
+              )}
             </div>
           </div>
         </div>
