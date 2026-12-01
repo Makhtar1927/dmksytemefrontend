@@ -224,8 +224,7 @@ const Register = () => {
               sass_kst: Number(formData.sass_kst) || 0,
               sass_cahier: Number(formData.sass_cahier) || 0,
               sass_projets: Number(formData.sass_projets) || 0,
-              sass_autres: Number(formData.sass_autres) || 0,
-              password: formData.password
+              sass_autres: Number(formData.sass_autres) || 0
             }]);
 
             if (!recoveryDbErr) {
@@ -263,8 +262,7 @@ const Register = () => {
           sass_kst: Number(formData.sass_kst) || 0,
           sass_cahier: Number(formData.sass_cahier) || 0,
           sass_projets: Number(formData.sass_projets) || 0,
-          sass_autres: Number(formData.sass_autres) || 0,
-          password: formData.password
+          sass_autres: Number(formData.sass_autres) || 0
         }]);
 
         if (dbErr) throw dbErr;
