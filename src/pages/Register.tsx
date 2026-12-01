@@ -13,7 +13,7 @@ const SECTORS = [
   "Nouveau"
 ];
 
-export const formatTitleCase = (val: string): string => {
+const formatTitleCase = (val: string): string => {
   if (!val) return '';
   return val.replace(/\p{L}+/gu, (word) => {
     return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
@@ -232,7 +232,7 @@ const Register = () => {
               setSuccessData({ dmk_id: generatedDmkId });
               return;
             } else {
-              throw new Error(`Échec de l'insertion dans la base de données : ${recoveryDbErr.message}. Avez-vous exécuté le script SQL dans Supabase ?`);
+              throw new Error(`Échec de l'insertion dans la base de données : ${recoveryDbErr.message}. Avez-vous exécuté le script SQL dans Supabase ?`, { cause: err });
             }
           }
           throw authErr;
