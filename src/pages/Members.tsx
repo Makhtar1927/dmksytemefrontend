@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { Search, Plus, MoreVertical, Shield, Loader2, X, Edit, Trash2, Power, CheckCircle, XCircle, Copy, Key, Clock, UserCheck, Bell, Users, MapPin, Layers, MessageCircle, RefreshCw } from 'lucide-react';
+import { Search, Plus, MoreVertical, Shield, Loader2, X, Edit, Trash2, Power, CheckCircle, XCircle, Copy, Key, Clock, UserCheck, Bell, Users, MapPin, Layers, RefreshCw } from 'lucide-react';
 import CustomSelect from '../components/CustomSelect';
 import CustomDatePicker from '../components/CustomDatePicker';
 import { supabase } from '../lib/supabase';
@@ -1400,7 +1400,7 @@ const Members = () => {
                         </pre>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-border/50">
+                      <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2.5 pt-2 border-t border-border/50">
                         <button
                           type="button"
                           onClick={() => {
@@ -1408,7 +1408,7 @@ const Members = () => {
                             setCopiedMsg(true);
                             setTimeout(() => setCopiedMsg(false), 2000);
                           }}
-                          className="px-4 py-2.5 text-sm font-semibold bg-secondary hover:bg-muted text-foreground rounded-xl inline-flex items-center gap-2 transition-colors"
+                          className="w-full sm:w-auto justify-center px-4 py-2.5 text-sm font-semibold bg-secondary hover:bg-muted text-foreground rounded-xl inline-flex items-center gap-2 transition-colors cursor-pointer"
                         >
                           <Copy size={15} />
                           {copiedMsg ? 'Message copié !' : 'Copier le message'}
@@ -1418,13 +1418,13 @@ const Members = () => {
                             href={waUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 text-sm font-semibold rounded-xl inline-flex items-center gap-2 shadow-sm transition-colors"
+                            className="w-full sm:w-auto justify-center bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 text-sm font-semibold rounded-xl inline-flex items-center gap-2 shadow-sm transition-colors"
                           >
-                            <MessageCircle size={16} />
-                            Envoyer sur WhatsApp
+                            <img src="/whatsapp_3d.svg" alt="WhatsApp" className="w-5 h-5 shrink-0" />
+                            <span>Envoyer sur WhatsApp</span>
                           </a>
                         ) : (
-                          <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                          <span className="text-xs font-medium text-amber-600 dark:text-amber-400 text-center sm:text-left">
                             Numéro manquant — utilisez « Copier le message »
                           </span>
                         )}
