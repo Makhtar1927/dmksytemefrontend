@@ -240,7 +240,7 @@ const AdminLayout = () => {
         </header>
 
         {/* Page Content Viewport */}
-        <main className="flex-1 overflow-y-auto px-10 pb-10 pt-2 relative z-10 custom-scrollbar">
+        <main className="flex-1 overflow-y-auto px-10 pb-10 pt-2 relative custom-scrollbar">
           <Outlet />
         </main>
       </div>

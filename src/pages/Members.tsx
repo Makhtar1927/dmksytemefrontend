@@ -1099,7 +1099,7 @@ const Members = () => {
       {revealModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4">
           <div className="bg-card w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl border border-border/50 relative animate-in zoom-in-95 duration-200 hide-scrollbar">
-            <div className="sticky top-0 left-0 w-full h-1 bg-gradient-to-r from-red-500 to-orange-500 z-10"></div>
+            <div className="sticky top-0 left-0 w-full h-1 bg-gradient-to-r from-red-500 to-orange-500 z-10 pointer-events-none"></div>
             <div className="p-6">
               <h3 className="text-xl font-bold mb-2 text-foreground">Vérification de sécurité</h3>
               <p className="text-sm text-muted-foreground mb-6">
@@ -1214,7 +1214,7 @@ const Members = () => {
       {resetModalOpen && resetMember && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4">
           <div className="bg-card w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl border border-border/50 relative animate-in zoom-in-95 duration-200 hide-scrollbar">
-            <div className="sticky top-0 left-0 w-full h-1 bg-gradient-to-r from-primary to-indigo-500 z-10"></div>
+            <div className="sticky top-0 left-0 w-full h-1 bg-gradient-to-r from-primary to-indigo-500 z-10 pointer-events-none"></div>
             <div className="p-6">
               <div className="flex items-start justify-between gap-3 mb-4">
                 <div>
