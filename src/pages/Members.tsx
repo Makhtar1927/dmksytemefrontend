@@ -32,7 +32,6 @@ type Member = {
   sass_cahier?: number;
   sass_projets?: number;
   sass_autres?: number;
-  password?: string;
   must_change_password?: boolean;
   temp_password_expires_at?: string | null;
 };
@@ -106,15 +105,6 @@ const Members = () => {
     sass_projets: 0,
     sass_autres: 0,
   });
-
-  // Password Reveal Modal state
-  const [revealModalOpen, setRevealModalOpen] = useState(false);
-  const [revealMemberId, setRevealMemberId] = useState<string | null>(null);
-  const [adminEmail, setAdminEmail] = useState('');
-  const [adminPassword, setAdminPassword] = useState('');
-  const [revealError, setRevealError] = useState('');
-  const [isRevealing, setIsRevealing] = useState(false);
-  const [revealedPasswords, setRevealedPasswords] = useState<Record<string, string>>({});
 
   // Reset Password Modal state (Gestion mot de passe oublié)
   const [resetModalOpen, setResetModalOpen] = useState(false);
@@ -869,7 +859,6 @@ const Members = () => {
                   <th className="px-6 py-4 uppercase tracking-wider text-[11px]">Rôle</th>
                   <th className="px-6 py-4 uppercase tracking-wider text-[11px]">Secteur</th>
                   <th className="px-6 py-4 uppercase tracking-wider text-[11px] text-right">Total Engagé</th>
-                  <th className="px-6 py-4 uppercase tracking-wider text-[11px]">Mot de Passe</th>
                   <th className="px-6 py-4 uppercase tracking-wider text-[11px]">Statut</th>
                   <th className="px-6 py-4 uppercase tracking-wider text-[11px] text-right">Actions</th>
                 </tr>
@@ -894,28 +883,6 @@ const Members = () => {
                     <td className="px-6 py-4 text-muted-foreground font-medium">{member.sector || '-'}</td>
                     <td className="px-6 py-4 text-right font-bold text-foreground">
                       {((member.sass_magal || 0) + (member.sass_ziaar || 0) + (member.sass_kst || 0) + (member.sass_cahier || 0) + (member.sass_projets || 0) + (member.sass_autres || 0)).toLocaleString('fr-FR')} F
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center space-x-2">
-                        <span className="font-mono text-sm font-medium">
-                          {revealedPasswords[member.id] || '••••••••'}
-                        </span>
-                        {!revealedPasswords[member.id] && (
-                          <button 
-                            onClick={() => {
-                              setRevealMemberId(member.id);
-                              setAdminEmail('');
-                              setAdminPassword('');
-                              setRevealError('');
-                              setRevealModalOpen(true);
-                            }}
-                            className="text-muted-foreground hover:text-primary transition-colors p-1"
-                            title="Afficher le mot de passe"
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                          </button>
-                        )}
-                      </div>
                     </td>
                     <td className="px-6 py-4">
                       <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border ${
@@ -992,7 +959,7 @@ const Members = () => {
                 ))}
                 {filteredMembers.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-6 py-8 text-center text-muted-foreground">
+                    <td colSpan={6} className="px-6 py-8 text-center text-muted-foreground">
                       Aucun membre ne correspond à vos filtres.
                     </td>
                   </tr>
@@ -1090,121 +1057,6 @@ const Members = () => {
                   Terminer
                 </button>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Reveal Password Modal */}
-      {revealModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4">
-          <div className="bg-card w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl border border-border/50 relative animate-in zoom-in-95 duration-200 hide-scrollbar">
-            <div className="sticky top-0 left-0 w-full h-1 bg-gradient-to-r from-red-500 to-orange-500 z-10 pointer-events-none"></div>
-            <div className="p-6">
-              <h3 className="text-xl font-bold mb-2 text-foreground">Vérification de sécurité</h3>
-              <p className="text-sm text-muted-foreground mb-6">
-                Pour afficher ce mot de passe, veuillez entrer vos identifiants administrateur.
-              </p>
-              
-              {revealError && (
-                <div className="bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 p-3 rounded-xl text-sm mb-5 border border-red-100 dark:border-red-500/20 font-medium flex items-center">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                  {revealError}
-                </div>
-              )}
-
-              <form onSubmit={async (e) => {
-                e.preventDefault();
-                if (!adminEmail || !adminPassword) {
-                  setRevealError('Veuillez remplir tous les champs');
-                  return;
-                }
-
-                setIsRevealing(true);
-                setRevealError('');
-                try {
-                  // Utilisation de fetch brut pour vérifier le mot de passe sans polluer l'état Supabase global
-                  const authResponse = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-                    method: 'POST',
-                    headers: {
-                      'Content-Type': 'application/json',
-                      'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY,
-                    },
-                    body: JSON.stringify({
-                      email: adminEmail,
-                      password: adminPassword,
-                    }),
-                  });
-                  
-                  if (!authResponse.ok) {
-                    throw new Error('Identifiants incorrects ou accès refusé');
-                  }
-
-                  const { data, error: fetchError } = await supabase
-                    .from('members')
-                    .select('password')
-                    .eq('id', revealMemberId)
-                    .single();
-                  
-                  if (fetchError) throw new Error("Impossible de récupérer le mot de passe");
-                  
-                  const memberPass = data.password || 'Aucun mot de passe (Ancien membre)';
-                  
-                  setRevealedPasswords(prev => ({ ...prev, [revealMemberId!]: memberPass }));
-                  setRevealModalOpen(false);
-                } catch (err: any) {
-                  setRevealError(err.message);
-                } finally {
-                  setIsRevealing(false);
-                }
-              }}>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-semibold mb-1.5 text-foreground">Email Administrateur</label>
-                    <input 
-                      type="email" 
-                      id="admin_verify_email"
-                      name="admin_verify_email"
-                      autoComplete="username"
-                      value={adminEmail} 
-                      onChange={e => setAdminEmail(e.target.value)} 
-                      className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all text-foreground"
-                      placeholder="admin@dmk.sn"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold mb-1.5 text-foreground">Mot de passe Administrateur</label>
-                    <input 
-                      type="password" 
-                      id="admin_verify_password"
-                      name="admin_verify_password"
-                      autoComplete="current-password"
-                      value={adminPassword} 
-                      onChange={e => setAdminPassword(e.target.value)} 
-                      className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all text-foreground"
-                      placeholder="••••••••"
-                    />
-                  </div>
-                  
-                  <div className="flex justify-end space-x-3 pt-6 mt-2 border-t border-border/50">
-                    <button 
-                      type="button"
-                      onClick={() => setRevealModalOpen(false)}
-                      className="px-5 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-secondary hover:text-foreground rounded-xl transition-colors"
-                    >
-                      Annuler
-                    </button>
-                    <button 
-                      type="submit"
-                      disabled={isRevealing}
-                      className="bg-gradient-to-r from-red-500 to-orange-600 text-white px-5 py-2.5 text-sm font-semibold rounded-xl flex items-center hover:opacity-90 transition-all disabled:opacity-50 shadow-sm"
-                    >
-                      {isRevealing ? <Loader2 size={16} className="animate-spin mr-2" /> : <Shield size={16} className="mr-2" />}
-                      Vérifier et Afficher
-                    </button>
-                  </div>
-                </div>
-              </form>
             </div>
           </div>
         </div>
