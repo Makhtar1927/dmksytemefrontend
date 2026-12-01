@@ -119,7 +119,7 @@ const Members = () => {
   // Reset Password Modal state (Gestion mot de passe oublié)
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [resetMember, setResetMember] = useState<Member | null>(null);
-  const [tempPasswordResult, setTempPasswordResult] = useState<{ tempPassword: string; expiresAt: string } | null>(null);
+  const [resetLinkResult, setResetLinkResult] = useState<{ resetUrl: string; expiresAt: string } | null>(null);
   const [resetError, setResetError] = useState('');
   const [isResetting, setIsResetting] = useState(false);
   const [copiedMsg, setCopiedMsg] = useState(false);
@@ -970,7 +970,7 @@ const Members = () => {
                             onClick={() => {
                               setActiveDropdown(null);
                               setResetMember(member);
-                              setTempPasswordResult(null);
+                              setResetLinkResult(null);
                               setResetError('');
                               setCopiedMsg(false);
                               setResetModalOpen(true);
@@ -1275,13 +1275,13 @@ const Members = () => {
                 </div>
               )}
 
-              {!tempPasswordResult ? (
+              {!resetLinkResult ? (
                 <div className="space-y-4">
                   <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 p-4 text-xs text-muted-foreground space-y-1.5">
                     <p className="font-semibold text-foreground">Comment ça fonctionne :</p>
-                    <p>• Un mot de passe temporaire unique valable <strong>24 heures</strong> sera créé.</p>
-                    <p>• Les sessions actuelles du membre seront déconnectées.</p>
-                    <p>• À sa connexion, le membre devra obligatoirement choisir son propre nouveau mot de passe.</p>
+                    <p>• Un <strong>lien personnel sécurisé</strong> valable <strong>24 heures</strong> (usage unique) sera généré.</p>
+                    <p>• En cliquant sur le lien depuis WhatsApp, le membre verra ses informations (nom, prénom, email, téléphone).</p>
+                    <p>• Il pourra définir et confirmer directement son nouveau mot de passe.</p>
                   </div>
 
                   <div className="flex justify-end gap-3 pt-2">
@@ -1301,7 +1301,7 @@ const Members = () => {
                         try {
                           const API_URL = getApiUrl();
                           const { data: { session: adminSess } } = await supabase.auth.getSession();
-                          const response = await fetch(`${API_URL}/api/users/temp-password`, {
+                          const response = await fetch(`${API_URL}/api/users/reset-link`, {
                             method: 'POST',
                             headers: {
                               'Content-Type': 'application/json',
@@ -1310,19 +1310,17 @@ const Members = () => {
                             body: JSON.stringify({ targetUserId: resetMember.id }),
                           });
 
-                          const data = await response.json();
+                          const contentType = response.headers.get('content-type') || '';
+                          const data = contentType.includes('application/json') ? await response.json() : null;
                           if (!response.ok) {
-                            throw new Error(data.error || data.message || 'Erreur lors de la génération.');
+                            throw new Error(data?.error || data?.message || `Erreur serveur (${response.status})`);
                           }
 
-                          setTempPasswordResult({
-                            tempPassword: data.tempPassword,
+                          setResetLinkResult({
+                            resetUrl: data.resetUrl,
                             expiresAt: data.expiresAt,
                           });
-                          setRevealedPasswords((prev) =>
-                            prev[resetMember.id] ? { ...prev, [resetMember.id]: data.tempPassword } : prev
-                          );
-                          await logActivity('MODIFICATION', 'MEMBRE', `Génération mot de passe temporaire (24h) pour ${resetMember.first_name} ${resetMember.last_name}`);
+                          await logActivity('MODIFICATION', 'MEMBRE', `Génération lien de réinitialisation (24h) pour ${resetMember.first_name} ${resetMember.last_name}`);
                           void fetchMembers();
                         } catch (err: any) {
                           setResetError(err.message || 'Erreur réseau.');
@@ -1333,13 +1331,13 @@ const Members = () => {
                       className="bg-gradient-to-r from-primary to-indigo-600 text-white px-5 py-2.5 text-sm font-semibold rounded-xl flex items-center gap-2 hover:opacity-90 transition-all disabled:opacity-50 shadow-sm cursor-pointer"
                     >
                       {isResetting ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
-                      Générer un mot de passe temporaire (24h)
+                      Générer le lien temporaire (24h)
                     </button>
                   </div>
                 </div>
               ) : (
                 (() => {
-                  const expiryFormatted = new Date(tempPasswordResult.expiresAt).toLocaleString('fr-FR', {
+                  const expiryFormatted = new Date(resetLinkResult.expiresAt).toLocaleString('fr-FR', {
                     day: '2-digit',
                     month: '2-digit',
                     year: 'numeric',
@@ -1352,13 +1350,17 @@ const Members = () => {
                   const waText = [
                     `Assalamu alaykum ${resetMember.first_name} ${resetMember.last_name},`,
                     ``,
-                    `Voici vos accès temporaires pour votre Espace Membre DMK :`,
-                    `• Lien de connexion : https://dmksysteme.com/login`,
-                    `• Identifiant : ${resetMember.dmk_id || resetMember.email}`,
-                    `• Mot de passe temporaire : ${tempPasswordResult.tempPassword}`,
+                    `Voici votre lien personnel pour choisir un nouveau mot de passe sur DMK Espace Membre :`,
+                    ``,
+                    `• Prénom & Nom : ${resetMember.first_name} ${resetMember.last_name}`,
+                    `• Email : ${resetMember.email}`,
+                    ...(resetMember.phone ? [`• Téléphone : ${resetMember.phone}`] : []),
                     `• Validité : 24 heures (jusqu'au ${expiryFormatted})`,
                     ``,
-                    `Dès votre connexion, une page vous demandera de choisir et confirmer votre nouveau mot de passe personnel.`,
+                    `Cliquez directement sur ce lien pour définir votre nouveau mot de passe :`,
+                    resetLinkResult.resetUrl,
+                    ``,
+                    `(Ce lien est personnel et à usage unique.)`,
                   ].join('\n');
                   const waUrl = waPhone ? `https://wa.me/${waPhone}?text=${encodeURIComponent(waText)}` : '';
 
@@ -1367,22 +1369,22 @@ const Members = () => {
                       <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
                         <div className="flex items-center justify-between gap-2 mb-2">
                           <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-                            <CheckCircle size={14} /> Mot de passe temporaire prêt (24h)
+                            <CheckCircle size={14} /> Lien temporaire prêt (24h)
                           </span>
                           <span className="text-[11px] font-medium text-muted-foreground">
                             Expire le {expiryFormatted}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between bg-background/80 rounded-lg px-3.5 py-2.5 border border-border/50">
-                          <code className="text-lg font-black tracking-wider text-foreground">
-                            {tempPasswordResult.tempPassword}
+                        <div className="flex items-center justify-between gap-2 bg-background/80 rounded-lg px-3.5 py-2.5 border border-border/50">
+                          <code className="text-xs font-semibold text-foreground truncate">
+                            {resetLinkResult.resetUrl}
                           </code>
                           <button
                             type="button"
                             onClick={() => {
-                              navigator.clipboard.writeText(tempPasswordResult.tempPassword);
+                              navigator.clipboard.writeText(resetLinkResult.resetUrl);
                             }}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline shrink-0"
                           >
                             <Copy size={13} /> Copier
                           </button>
