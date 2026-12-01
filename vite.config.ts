@@ -48,6 +48,7 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api/],
         // Nettoyer les anciens caches pour éviter les fuites de données
         cleanupOutdatedCaches: true,
+        clientsClaim: false,
         inlineWorkboxRuntime: true,
         maximumFileSizeToCacheInBytes: 5242880,
       }
