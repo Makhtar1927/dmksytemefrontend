@@ -114,6 +114,14 @@ const Members = () => {
   const [isResetting, setIsResetting] = useState(false);
   const [copiedMsg, setCopiedMsg] = useState(false);
 
+  // Validate Member Modal state
+  const [validateModalOpen, setValidateModalOpen] = useState(false);
+  const [validateMember, setValidateMember] = useState<Member | null>(null);
+  const [validateConfirmed, setValidateConfirmed] = useState(false);
+  const [isValidating, setIsValidating] = useState(false);
+  const [validateError, setValidateError] = useState('');
+  const [validateCopied, setValidateCopied] = useState(false);
+
   // Action Menu State
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLTableElement>(null);
@@ -505,23 +513,41 @@ const Members = () => {
     }
   };
 
-  const handleValidatePending = async (id: string) => {
+  const openValidateModal = (member: Member) => {
     setActiveDropdown(null);
-    if (!window.confirm("Valider ce compte et l'activer ? Le membre pourra se connecter immédiatement.")) return;
+    setValidateMember(member);
+    setValidateConfirmed(false);
+    setValidateError('');
+    setValidateCopied(false);
+    setValidateModalOpen(true);
+  };
+
+  const handleConfirmValidateMember = async () => {
+    if (!validateMember) return;
+    setIsValidating(true);
+    setValidateError('');
     try {
       const { error } = await supabase
         .from('members')
         .update({ status: 'Actif' })
-        .eq('id', id);
+        .eq('id', validateMember.id);
       if (error) throw error;
-      setMembers(members.map(m => m.id === id ? { ...m, status: 'Actif' } : m));
-      setPendingCount(c => Math.max(0, c - 1));
-      const member = members.find(m => m.id === id);
-      if (member) {
-        await logActivity('VALIDATION', 'MEMBRE', `Compte validé et activé pour ${member.first_name} ${member.last_name} (${member.dmk_id})`, member.sector || 'N/A');
-      }
+
+      setMembers((prev) => prev.map((m) => (m.id === validateMember.id ? { ...m, status: 'Actif' } : m)));
+      setPendingCount((c) => Math.max(0, c - 1));
+      setValidateMember((prev) => (prev ? { ...prev, status: 'Actif' } : prev));
+      setValidateConfirmed(true);
+
+      await logActivity(
+        'VALIDATION',
+        'MEMBRE',
+        `Compte validé et activé pour ${validateMember.first_name} ${validateMember.last_name} (${validateMember.dmk_id})`,
+        validateMember.sector || 'N/A'
+      );
     } catch (err: any) {
-      alert("Erreur lors de la validation du compte.");
+      setValidateError(err.message || 'Erreur lors de la validation du compte.');
+    } finally {
+      setIsValidating(false);
     }
   };
 
@@ -912,7 +938,7 @@ const Members = () => {
                           {member.status === 'En attente' && (
                             <button 
                               className="w-full text-left px-4 py-2 text-sm font-bold text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 flex items-center transition-colors"
-                              onClick={() => handleValidatePending(member.id)}
+                              onClick={() => openValidateModal(member)}
                             >
                               <UserCheck size={14} className="mr-2.5 text-amber-500" /> Valider le compte
                             </button>
@@ -1264,6 +1290,162 @@ const Members = () => {
                         >
                           <Copy size={15} />
                           {copiedMsg ? 'Message copié !' : 'Copier le message'}
+                        </button>
+                        {waUrl ? (
+                          <a
+                            href={waUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="w-full sm:w-auto justify-center bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 text-sm font-semibold rounded-xl inline-flex items-center gap-2 shadow-sm transition-colors"
+                          >
+                            <img src="/whatsapp_3d.svg" alt="WhatsApp" className="w-5 h-5 shrink-0" />
+                            <span>Envoyer sur WhatsApp</span>
+                          </a>
+                        ) : (
+                          <span className="text-xs font-medium text-amber-600 dark:text-amber-400 text-center sm:text-left">
+                            Numéro manquant — utilisez « Copier le message »
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Card Validation du nouveau membre + Partage WhatsApp */}
+      {validateModalOpen && validateMember && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4">
+          <div className="bg-card w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl border border-border/50 relative animate-in zoom-in-95 duration-200 hide-scrollbar">
+            <div className="sticky top-0 left-0 w-full h-1 bg-gradient-to-r from-amber-500 to-emerald-500 z-10 pointer-events-none"></div>
+            <div className="p-6">
+              <div className="flex items-start justify-between gap-3 mb-4">
+                <div>
+                  <h3 className="text-xl font-bold text-foreground flex items-center gap-2">
+                    <UserCheck size={20} className="text-emerald-500 shrink-0" />
+                    Validation du nouveau membre
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Vérifiez les informations avant d'activer le compte, puis informez le membre sur WhatsApp en 1 clic.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setValidateModalOpen(false)}
+                  className="p-1.5 rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* Fiche du membre */}
+              <div className="rounded-xl border border-border/60 bg-secondary/50 p-4 mb-5 space-y-2 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold text-foreground text-base">
+                    {validateMember.first_name} {validateMember.last_name}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary whitespace-nowrap">
+                    {validateMember.dmk_id}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-muted-foreground pt-1">
+                  <div className="truncate">
+                    <span className="font-semibold text-foreground">Email :</span>{' '}
+                    {validateMember.email || <span className="text-red-500">Non renseigné</span>}
+                  </div>
+                  <div>
+                    <span className="font-semibold text-foreground">Téléphone :</span>{' '}
+                    {validateMember.phone || <span className="text-amber-500">Non renseigné</span>}
+                  </div>
+                  {validateMember.sector && (
+                    <div className="sm:col-span-2">
+                      <span className="font-semibold text-foreground">Secteur :</span>{' '}
+                      {validateMember.sector}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {validateError && (
+                <div className="bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 p-3 rounded-xl text-sm mb-5 border border-red-100 dark:border-red-500/20 font-medium flex items-center gap-2">
+                  <XCircle size={16} className="shrink-0" />
+                  <span>{validateError}</span>
+                </div>
+              )}
+
+              {!validateConfirmed ? (
+                <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setValidateModalOpen(false)}
+                    className="w-full sm:w-auto px-4 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-secondary hover:text-foreground rounded-xl transition-colors cursor-pointer"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isValidating}
+                    onClick={handleConfirmValidateMember}
+                    className="w-full sm:w-auto justify-center bg-gradient-to-r from-emerald-600 to-emerald-500 text-white px-5 py-2.5 text-sm font-semibold rounded-xl flex items-center gap-2 hover:opacity-90 transition-all disabled:opacity-50 shadow-sm cursor-pointer"
+                  >
+                    {isValidating ? <Loader2 size={16} className="animate-spin" /> : <UserCheck size={16} />}
+                    Valider et activer le compte
+                  </button>
+                </div>
+              ) : (
+                (() => {
+                  const rawPhoneDigits = (validateMember.phone || '').replace(/[^\d]/g, '');
+                  const cleanPhone = rawPhoneDigits.startsWith('00') ? rawPhoneDigits.slice(2) : rawPhoneDigits;
+                  const waPhone = cleanPhone.length === 9 ? `221${cleanPhone}` : cleanPhone;
+
+                  const waText = [
+                    `Assalamu alaykum ${validateMember.first_name} ${validateMember.last_name},`,
+                    ``,
+                    `Votre compte sur l'Espace Membre DMK a bien été validé et activé !`,
+                    ``,
+                    `Voici vos informations de connexion :`,
+                    `• Nom complet : ${validateMember.first_name} ${validateMember.last_name}`,
+                    `• ID DMK : ${validateMember.dmk_id}`,
+                    ...(validateMember.email ? [`• Email de connexion : ${validateMember.email}`] : []),
+                    ...(validateMember.phone ? [`• Téléphone : ${validateMember.phone}`] : []),
+                    ``,
+                    `Vous pouvez dès maintenant vous connecter sur :`,
+                    `https://dmksysteme.com`,
+                  ].join('\n');
+
+                  const waUrl = waPhone ? `https://wa.me/${waPhone}?text=${encodeURIComponent(waText)}` : '';
+
+                  return (
+                    <div className="space-y-4">
+                      <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                        <CheckCircle size={16} className="shrink-0" />
+                        <span>Compte validé et activé avec succès !</span>
+                      </div>
+
+                      <div>
+                        <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">
+                          Message de confirmation prêt à partager
+                        </p>
+                        <pre className="whitespace-pre-wrap font-sans text-xs bg-secondary/70 border border-border/50 rounded-xl p-3.5 text-foreground leading-relaxed">
+                          {waText}
+                        </pre>
+                      </div>
+
+                      <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2.5 pt-2 border-t border-border/50">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(waText);
+                            setValidateCopied(true);
+                            setTimeout(() => setValidateCopied(false), 2000);
+                          }}
+                          className="w-full sm:w-auto justify-center px-4 py-2.5 text-sm font-semibold bg-secondary hover:bg-muted text-foreground rounded-xl inline-flex items-center gap-2 transition-colors cursor-pointer"
+                        >
+                          <Copy size={15} />
+                          {validateCopied ? 'Message copié !' : 'Copier le message'}
                         </button>
                         {waUrl ? (
                           <a
