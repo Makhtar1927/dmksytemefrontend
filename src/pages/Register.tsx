@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Loader2, Mail, Lock, User, Phone, FileText, Coins, ArrowRight, ArrowLeft, CheckCircle, Clock, ShieldCheck, FileCheck, X } from 'lucide-react';
+import { Loader2, Mail, Lock, User, Phone, FileText, Coins, ArrowRight, ArrowLeft, CheckCircle, CheckCircle2, Eye, EyeOff, Clock, ShieldCheck, FileCheck, X } from 'lucide-react';
 import CustomSelect from '../components/CustomSelect';
 import CustomDatePicker from '../components/CustomDatePicker';
 import { supabase } from '../lib/supabase';
@@ -28,6 +28,8 @@ const Register = () => {
   const [error, setError] = useState<string | null>(null);
   const [successData, setSuccessData] = useState<{ dmk_id: string } | null>(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
 
   // Form State
@@ -441,16 +443,34 @@ const Register = () => {
                 <div>
                   <label className="block text-xs font-bold text-foreground/80 mb-1">Mot de passe *</label>
                   <div className="relative">
-                    <input required name="password" value={formData.password} onChange={handleChange} placeholder="••••••••" type="password" className="w-full pl-10 pr-4 py-3 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none transition-all text-sm" />
+                    <input required name="password" value={formData.password} onChange={handleChange} placeholder="••••••••" type={showPassword ? 'text' : 'password'} className="w-full pl-10 pr-10 py-3 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none transition-all text-sm" />
                     <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-foreground/80 mb-1">Confirmer le mot de passe *</label>
                   <div className="relative">
-                    <input required name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} placeholder="••••••••" type="password" className="w-full pl-10 pr-4 py-3 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none transition-all text-sm" />
+                    <input required name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} placeholder="••••••••" type={showConfirmPassword ? 'text' : 'password'} className="w-full pl-10 pr-10 py-3 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none transition-all text-sm" />
                     <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                      {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
                   </div>
+                </div>
+              </div>
+
+              {/* Validations visuelles en direct */}
+              <div className="rounded-xl bg-muted/40 border border-border/40 p-3.5 space-y-1.5 text-xs font-semibold">
+                <div className={`flex items-center gap-2 ${formData.password.trim().length >= 6 ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`}>
+                  <CheckCircle2 size={15} className="shrink-0" />
+                  <span>Au moins 6 caractères</span>
+                </div>
+                <div className={`flex items-center gap-2 ${formData.password.length > 0 && formData.password === formData.confirmPassword ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`}>
+                  <CheckCircle2 size={15} className="shrink-0" />
+                  <span>Les deux mots de passe sont identiques</span>
                 </div>
               </div>
 
