@@ -17,6 +17,8 @@ const Login = () => {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    // Précharger le tableau de bord admin en parallèle de l'authentification
+    void import('./Dashboard').catch(() => {});
 
     try {
       const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
@@ -59,10 +61,10 @@ const Login = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background relative overflow-hidden font-sans">
-      {/* Background decoration - Premium Gradient Orbs */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0">
-        <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] rounded-full bg-gradient-to-br from-primary/30 to-blue-500/10 blur-[120px] animate-pulse"></div>
-        <div className="absolute bottom-[-20%] right-[-10%] w-[60%] h-[60%] rounded-full bg-gradient-to-tl from-purple-500/20 to-primary/10 blur-[120px] animate-pulse" style={{ animationDelay: '2s' }}></div>
+      {/* Background decoration - Gradient Orbs (optimisé GPU mobile/Safari) */}
+      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
+        <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] rounded-full bg-gradient-to-br from-primary/25 to-blue-500/10 blur-3xl"></div>
+        <div className="absolute bottom-[-20%] right-[-10%] w-[60%] h-[60%] rounded-full bg-gradient-to-tl from-purple-500/20 to-primary/10 blur-3xl"></div>
       </div>
 
       <div className="relative z-10 w-full max-w-[420px] max-h-[95vh] overflow-y-auto custom-scrollbar p-10 bg-card/70 dark:bg-card/40 border border-white/20 dark:border-white/10 rounded-[2.5rem] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.5)]">
