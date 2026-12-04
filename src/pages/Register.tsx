@@ -30,6 +30,7 @@ const Register = () => {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [showTermsModal, setShowTermsModal] = useState(false);
 
   // Form State
@@ -70,29 +71,78 @@ const Register = () => {
     }
 
     setFormData(prev => ({ ...prev, [name]: formattedValue }));
+    if (fieldErrors[name] || (name === 'password' && fieldErrors.confirmPassword)) {
+      setFieldErrors(prev => {
+        const next = { ...prev };
+        delete next[name];
+        if (name === 'password' || name === 'confirmPassword') {
+          delete next.confirmPassword;
+        }
+        return next;
+      });
+    }
+  };
+
+  const focusFirstError = (errors: Record<string, string>) => {
+    const order = ['first_name', 'last_name', 'email', 'phone', 'password', 'confirmPassword', 'acceptedTerms'];
+    const firstKey = order.find((k) => Boolean(errors[k]));
+    if (!firstKey) return;
+    requestAnimationFrame(() => {
+      const container = document.querySelector(`[data-error-key="${firstKey}"]`) as HTMLElement | null;
+      if (container) {
+        container.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const input = container.querySelector('input, button, select') as HTMLElement | null;
+        input?.focus?.();
+      }
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setFieldErrors({});
 
-    if (!formData.first_name || !formData.last_name || !formData.email || !formData.password) {
-      setError('Veuillez remplir tous les champs obligatoires (*)');
-      return;
+    const newErrors: Record<string, string> = {};
+
+    if (!formData.first_name.trim()) {
+      newErrors.first_name = 'Le prénom est obligatoire.';
     }
-
-    if (formData.password !== formData.confirmPassword) {
-      setError('Les mots de passe ne correspondent pas.');
-      return;
+    if (!formData.last_name.trim()) {
+      newErrors.last_name = 'Le nom est obligatoire.';
     }
-
-    if (formData.password.length < 6) {
-      setError('Le mot de passe doit contenir au moins 6 caractères.');
-      return;
+    const emailTrim = formData.email.trim();
+    if (!emailTrim) {
+      newErrors.email = 'L\'adresse email est obligatoire.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrim)) {
+      newErrors.email = 'Format d\'email invalide (ex: nom@domaine.com).';
     }
-
+    const phoneTrim = formData.phone.trim();
+    if (phoneTrim && phoneTrim.replace(/[^\d]/g, '').length < 7) {
+      newErrors.phone = 'Numéro de téléphone invalide (minimum 7 chiffres).';
+    }
+    if (!formData.password) {
+      newErrors.password = 'Le mot de passe est obligatoire.';
+    } else if (formData.password.trim().length < 6) {
+      newErrors.password = 'Le mot de passe doit contenir au moins 6 caractères.';
+    }
+    if (!formData.confirmPassword) {
+      newErrors.confirmPassword = 'Veuillez confirmer votre mot de passe.';
+    } else if (formData.password !== formData.confirmPassword) {
+      newErrors.confirmPassword = 'Les deux mots de passe ne correspondent pas.';
+    }
     if (!acceptedTerms) {
-      setError('Vous devez accepter la politique de confidentialité et les conditions d\'utilisation avant de soumettre le formulaire.');
+      newErrors.acceptedTerms = 'Vous devez accepter la politique de confidentialité et les conditions d\'utilisation.';
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setFieldErrors(newErrors);
+      const count = Object.keys(newErrors).length;
+      setError(
+        count === 1
+          ? Object.values(newErrors)[0]
+          : `Veuillez corriger les ${count} champs signalés ci-dessous.`
+      );
+      focusFirstError(newErrors);
       return;
     }
 
@@ -386,20 +436,29 @@ const Register = () => {
           </div>
         ) : (
           /* FORM CONTENT */
-          <form onSubmit={handleSubmit} className="space-y-8">
+          <form onSubmit={handleSubmit} noValidate className="space-y-8">
             {error && (
-              <div className="bg-red-500/10 text-red-600 dark:text-red-400 p-4 rounded-2xl text-sm border border-red-500/20 font-medium flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-2 h-2 rounded-full bg-red-500 shrink-0"></div>
-                  <span>{error}</span>
+              <div className="bg-red-500/10 text-red-600 dark:text-red-400 p-4 rounded-2xl text-sm border border-red-500/30 font-medium flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-2 h-2 rounded-full bg-red-500 shrink-0"></div>
+                    <span className="font-bold">{error}</span>
+                  </div>
+                  {error.includes('déjà') && (
+                    <Link
+                      to="/login"
+                      className="px-3.5 py-1.5 bg-red-500 text-white rounded-xl text-xs font-bold shrink-0 hover:bg-red-600 transition-colors shadow-sm"
+                    >
+                      Se connecter
+                    </Link>
+                  )}
                 </div>
-                {error.includes('déjà') && (
-                  <Link
-                    to="/login"
-                    className="px-3.5 py-1.5 bg-red-500 text-white rounded-xl text-xs font-bold shrink-0 hover:bg-red-600 transition-colors shadow-sm"
-                  >
-                    Se connecter
-                  </Link>
+                {Object.keys(fieldErrors).length > 1 && (
+                  <ul className="list-disc pl-6 space-y-0.5 text-xs">
+                    {Object.values(fieldErrors).map((msg, idx) => (
+                      <li key={idx}>{msg}</li>
+                    ))}
+                  </ul>
                 )}
               </div>
             )}
@@ -412,53 +471,59 @@ const Register = () => {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
+                <div data-error-key="first_name">
                   <label className="block text-xs font-bold text-foreground/80 mb-1">Prénom *</label>
-                  <input required name="first_name" value={formData.first_name} onChange={handleChange} placeholder="Moustapha" type="text" className="w-full px-4 py-3 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none transition-all text-sm" />
+                  <input required name="first_name" value={formData.first_name} onChange={handleChange} placeholder="Moustapha" type="text" className={`w-full px-4 py-3 bg-background/50 border rounded-xl text-foreground font-medium outline-none transition-all text-sm ${fieldErrors.first_name ? 'border-red-500 ring-2 ring-red-500/20 focus:border-red-500' : 'border-border/60 focus:ring-2 focus:ring-primary'}`} />
+                  {fieldErrors.first_name && <p className="mt-1 text-xs font-semibold text-red-600 dark:text-red-400">{fieldErrors.first_name}</p>}
                 </div>
-                <div>
+                <div data-error-key="last_name">
                   <label className="block text-xs font-bold text-foreground/80 mb-1">Nom *</label>
-                  <input required name="last_name" value={formData.last_name} onChange={handleChange} placeholder="Diop" type="text" className="w-full px-4 py-3 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none transition-all text-sm" />
+                  <input required name="last_name" value={formData.last_name} onChange={handleChange} placeholder="Diop" type="text" className={`w-full px-4 py-3 bg-background/50 border rounded-xl text-foreground font-medium outline-none transition-all text-sm ${fieldErrors.last_name ? 'border-red-500 ring-2 ring-red-500/20 focus:border-red-500' : 'border-border/60 focus:ring-2 focus:ring-primary'}`} />
+                  {fieldErrors.last_name && <p className="mt-1 text-xs font-semibold text-red-600 dark:text-red-400">{fieldErrors.last_name}</p>}
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
+                <div data-error-key="email">
                   <label className="block text-xs font-bold text-foreground/80 mb-1">Adresse Email *</label>
                   <div className="relative">
-                    <input required name="email" value={formData.email} onChange={handleChange} placeholder="exemple@dmk.com" type="email" className="w-full pl-10 pr-4 py-3 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none transition-all text-sm" />
+                    <input required name="email" value={formData.email} onChange={handleChange} placeholder="exemple@dmk.com" type="email" className={`w-full pl-10 pr-4 py-3 bg-background/50 border rounded-xl text-foreground font-medium outline-none transition-all text-sm ${fieldErrors.email ? 'border-red-500 ring-2 ring-red-500/20 focus:border-red-500' : 'border-border/60 focus:ring-2 focus:ring-primary'}`} />
                     <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                   </div>
+                  {fieldErrors.email && <p className="mt-1 text-xs font-semibold text-red-600 dark:text-red-400">{fieldErrors.email}</p>}
                 </div>
-                <div>
+                <div data-error-key="phone">
                   <label className="block text-xs font-bold text-foreground/80 mb-1">Numéro de Téléphone</label>
                   <div className="relative">
-                    <input name="phone" value={formData.phone} onChange={handleChange} placeholder="+221 77 000 00 00" type="tel" className="w-full pl-10 pr-4 py-3 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none transition-all text-sm" />
+                    <input name="phone" value={formData.phone} onChange={handleChange} placeholder="+221 77 000 00 00" type="tel" className={`w-full pl-10 pr-4 py-3 bg-background/50 border rounded-xl text-foreground font-medium outline-none transition-all text-sm ${fieldErrors.phone ? 'border-red-500 ring-2 ring-red-500/20 focus:border-red-500' : 'border-border/60 focus:ring-2 focus:ring-primary'}`} />
                     <Phone size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                   </div>
+                  {fieldErrors.phone && <p className="mt-1 text-xs font-semibold text-red-600 dark:text-red-400">{fieldErrors.phone}</p>}
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
+                <div data-error-key="password">
                   <label className="block text-xs font-bold text-foreground/80 mb-1">Mot de passe *</label>
                   <div className="relative">
-                    <input required name="password" value={formData.password} onChange={handleChange} placeholder="••••••••" type={showPassword ? 'text' : 'password'} className="w-full pl-10 pr-10 py-3 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none transition-all text-sm" />
+                    <input required name="password" value={formData.password} onChange={handleChange} placeholder="••••••••" type={showPassword ? 'text' : 'password'} className={`w-full pl-10 pr-10 py-3 bg-background/50 border rounded-xl text-foreground font-medium outline-none transition-all text-sm ${fieldErrors.password ? 'border-red-500 ring-2 ring-red-500/20 focus:border-red-500' : 'border-border/60 focus:ring-2 focus:ring-primary'}`} />
                     <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
+                  {fieldErrors.password && <p className="mt-1 text-xs font-semibold text-red-600 dark:text-red-400">{fieldErrors.password}</p>}
                 </div>
-                <div>
+                <div data-error-key="confirmPassword">
                   <label className="block text-xs font-bold text-foreground/80 mb-1">Confirmer le mot de passe *</label>
                   <div className="relative">
-                    <input required name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} placeholder="••••••••" type={showConfirmPassword ? 'text' : 'password'} className="w-full pl-10 pr-10 py-3 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none transition-all text-sm" />
+                    <input required name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} placeholder="••••••••" type={showConfirmPassword ? 'text' : 'password'} className={`w-full pl-10 pr-10 py-3 bg-background/50 border rounded-xl text-foreground font-medium outline-none transition-all text-sm ${fieldErrors.confirmPassword ? 'border-red-500 ring-2 ring-red-500/20 focus:border-red-500' : 'border-border/60 focus:ring-2 focus:ring-primary'}`} />
                     <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
                       {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
+                  {fieldErrors.confirmPassword && <p className="mt-1 text-xs font-semibold text-red-600 dark:text-red-400">{fieldErrors.confirmPassword}</p>}
                 </div>
               </div>
 
@@ -612,19 +677,35 @@ const Register = () => {
             </div>
 
             {/* SECTION 4: POLITIQUE DE CONFIDENTIALITÉ ET CONDITIONS */}
-            <div className="pt-4 border-t border-border/60 space-y-3">
-              <div className="flex items-start space-x-3 bg-muted/20 p-4 rounded-2xl border border-border/50">
+            <div data-error-key="acceptedTerms" className="pt-4 border-t border-border/60 space-y-3">
+              <div className={`flex items-start space-x-3 p-4 rounded-2xl border transition-all ${
+                fieldErrors.acceptedTerms
+                  ? 'border-red-500 ring-2 ring-red-500/20 bg-red-500/10'
+                  : 'bg-muted/20 border-border/50'
+              }`}>
                 <input
                   type="checkbox"
                   id="terms_checkbox"
                   checked={acceptedTerms}
-                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  onChange={(e) => {
+                    setAcceptedTerms(e.target.checked);
+                    if (e.target.checked && fieldErrors.acceptedTerms) {
+                      setFieldErrors(prev => {
+                        const next = { ...prev };
+                        delete next.acceptedTerms;
+                        return next;
+                      });
+                    }
+                  }}
                   className="mt-1 w-5 h-5 accent-primary rounded-lg cursor-pointer"
                 />
                 <label htmlFor="terms_checkbox" className="text-xs text-foreground/90 leading-relaxed cursor-pointer font-medium">
                   J'accepte la <button type="button" onClick={() => setShowTermsModal(true)} className="text-primary font-bold underline hover:opacity-80">Politique de Confidentialité</button> et les <button type="button" onClick={() => setShowTermsModal(true)} className="text-primary font-bold underline hover:opacity-80">Conditions d'Utilisation</button> du système DMK. Mes données personnelles seront traitées de manière sécurisée et confidentielle pour la gestion interne de l'organisation. *
                 </label>
               </div>
+              {fieldErrors.acceptedTerms && (
+                <p className="text-xs font-semibold text-red-600 dark:text-red-400">{fieldErrors.acceptedTerms}</p>
+              )}
 
               <div className="text-center">
                 <button
