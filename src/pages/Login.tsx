@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { Loader2, Lock, Mail, ArrowRight, UserPlus } from 'lucide-react';
+import { getApiUrl } from '../utils/apiUrl';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -12,6 +13,20 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from?.pathname || '/';
+
+  // Pré-réveil silencieux du backend Render dès l'ouverture de /login (max 1x / 5 min)
+  useEffect(() => {
+    try {
+      const key = 'dmk_backend_warmup_ts';
+      const last = Number(sessionStorage.getItem(key) || '0');
+      const now = Date.now();
+      if (now - last < 5 * 60 * 1000) return;
+      sessionStorage.setItem(key, String(now));
+    } catch {
+      // Ignore sessionStorage errors
+    }
+    fetch(`${getApiUrl()}/health`, { method: 'GET', mode: 'cors', keepalive: true }).catch(() => {});
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
