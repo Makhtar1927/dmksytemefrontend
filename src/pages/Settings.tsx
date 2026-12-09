@@ -729,7 +729,7 @@ const Settings = () => {
                           <td class="text-center"><span class="attendance-box"></span></td>
                           <td class="signature-cell"></td>
                         ` : `
-                          <td>${m.role || 'Membre Simple'}</td>
+                          <td>${!m.role || m.role === 'Membre Simple' ? 'Membre' : m.role}</td>
                           <td class="text-center">
                             <span class="badge-status">${m.status || 'Actif'}</span>
                           </td>

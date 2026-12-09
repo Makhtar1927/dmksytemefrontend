@@ -44,7 +44,7 @@ const SECTORS = [
 ];
 
 const ROLES = [
-  "Membre Simple", "Membre Bureau", "Dieuwrigne Darou", "Trésorier",
+  "Membre", "Membre Bureau", "Dieuwrigne Darou", "Trésorier",
   "Secrétaire Général", "Vice-Dieuwrigne", "Dieuwrigne", "Administrateur général",
   "Sage", "Commissaire au compte"
 ];
@@ -86,7 +86,7 @@ const Members = () => {
     last_name: '',
     email: '',
     phone: '',
-    role: 'Membre Simple',
+    role: 'Membre',
     sector: '',
     birth_date: '',
     birth_place: '',
@@ -138,7 +138,11 @@ const Members = () => {
         query = query.or(`first_name.ilike.%${searchQuery}%,last_name.ilike.%${searchQuery}%,dmk_id.ilike.%${searchQuery}%`);
       }
       if (roleFilter !== 'Tous les rôles') {
-        query = query.eq('role', roleFilter);
+        if (roleFilter === 'Membre') {
+          query = query.in('role', ['Membre', 'Membre Simple']);
+        } else {
+          query = query.eq('role', roleFilter);
+        }
       }
       if (sectorFilter !== 'Tous les secteurs') {
         query = query.eq('sector', sectorFilter);
@@ -263,7 +267,7 @@ const Members = () => {
   const handleOpenAddModal = () => {
     setEditingMember(null);
     setFormData({
-      first_name: '', last_name: '', email: '', phone: '', role: 'Membre Simple', sector: '',
+      first_name: '', last_name: '', email: '', phone: '', role: 'Membre', sector: '',
       birth_date: '', birth_place: '', address: '', cni_number: '', cni_issue_date: '', cni_expiry_date: '', blood_type: '', gender: '', join_date: '', profession: '',
       sass_magal: 0, sass_ziaar: 0, sass_kst: 0, sass_cahier: 0, sass_projets: 0, sass_autres: 0
     });
@@ -278,7 +282,7 @@ const Members = () => {
       last_name: member.last_name,
       email: member.email || '',
       phone: member.phone || '',
-      role: member.role,
+      role: member.role === 'Membre Simple' ? 'Membre' : member.role,
       sector: member.sector || '',
       birth_date: member.birth_date || '',
       birth_place: member.birth_place || '',
@@ -476,7 +480,7 @@ const Members = () => {
       setIsModalOpen(false);
       setEditingMember(null);
       setFormData({
-        first_name: '', last_name: '', email: '', phone: '', role: 'Membre Simple', sector: '',
+        first_name: '', last_name: '', email: '', phone: '', role: 'Membre', sector: '',
         birth_date: '', birth_place: '', address: '', cni_number: '', cni_issue_date: '', cni_expiry_date: '', blood_type: '', gender: '', join_date: '', profession: '',
         sass_magal: 0, sass_ziaar: 0, sass_kst: 0, sass_cahier: 0, sass_projets: 0, sass_autres: 0
       });
@@ -903,7 +907,7 @@ const Members = () => {
                         {['Dieuwrigne Darou', 'Trésorier', 'Secrétaire Général', 'Vice-Dieuwrigne', 'Dieuwrigne', 'Administrateur général', 'Membre Bureau'].includes(member.role) ? (
                           <Shield size={14} className="mr-1.5 text-indigo-500" />
                         ) : null}
-                        <span className={['Dieuwrigne Darou', 'Trésorier', 'Secrétaire Général', 'Vice-Dieuwrigne', 'Dieuwrigne', 'Administrateur général', 'Membre Bureau'].includes(member.role) ? "text-indigo-600 dark:text-indigo-400 font-semibold" : "text-muted-foreground"}>{member.role}</span>
+                        <span className={['Dieuwrigne Darou', 'Trésorier', 'Secrétaire Général', 'Vice-Dieuwrigne', 'Dieuwrigne', 'Administrateur général', 'Membre Bureau'].includes(member.role) ? "text-indigo-600 dark:text-indigo-400 font-semibold" : "text-muted-foreground"}>{member.role === 'Membre Simple' ? 'Membre' : member.role}</span>
                       </span>
                     </td>
                     <td className="px-6 py-4 text-muted-foreground font-medium">{member.sector || '-'}</td>
