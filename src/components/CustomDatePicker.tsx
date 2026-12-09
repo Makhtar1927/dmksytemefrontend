@@ -10,6 +10,7 @@ interface CustomDatePickerProps {
   min?: string;
   className?: string;
   disabled?: boolean;
+  error?: boolean;
 }
 
 const MONTHS_FR = [
@@ -43,6 +44,7 @@ export default function CustomDatePicker({
   min,
   className = '',
   disabled = false,
+  error = false,
 }: CustomDatePickerProps) {
   const parsed = useMemo(() => parseValue(value), [value]);
   const today = useMemo(() => new Date(), []);
@@ -59,13 +61,6 @@ export default function CustomDatePicker({
 
   const ref = useRef<HTMLDivElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (open && parsed) {
-      setViewYear(parsed.year);
-      setViewMonth(parsed.month);
-    }
-  }, [open, parsed]);
 
   const updatePosition = useCallback(() => {
     if (!ref.current) return;
@@ -172,10 +167,16 @@ export default function CustomDatePicker({
       <button
         type="button"
         disabled={disabled}
-        onClick={() => setOpen((p) => !p)}
+        onClick={() => {
+          if (!open && parsed) {
+            setViewYear(parsed.year);
+            setViewMonth(parsed.month);
+          }
+          setOpen((p) => !p);
+        }}
         className={`w-full inline-flex items-center justify-between gap-2 text-sm font-medium rounded-xl px-3.5 py-2.5 border outline-none
           focus:ring-2 focus:ring-primary/50 focus:border-primary shadow-sm transition-all cursor-pointer
-          ${open ? 'border-primary/70 bg-primary/5' : 'border-border/50 bg-background'}
+          ${error ? 'border-red-500 ring-2 ring-red-500/20 bg-red-500/5' : open ? 'border-primary/70 bg-primary/5' : 'border-border/50 bg-background'}
           ${disabled ? 'opacity-50 cursor-not-allowed' : ''}
           ${parsed ? 'text-foreground' : 'text-muted-foreground'}`}
       >

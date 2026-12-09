@@ -84,7 +84,20 @@ const Register = () => {
   };
 
   const focusFirstError = (errors: Record<string, string>) => {
-    const order = ['first_name', 'last_name', 'email', 'phone', 'password', 'confirmPassword', 'acceptedTerms'];
+    const order = [
+      'first_name',
+      'last_name',
+      'email',
+      'phone',
+      'password',
+      'confirmPassword',
+      'birth_date',
+      'birth_place',
+      'address',
+      'cni_number',
+      'join_date',
+      'acceptedTerms',
+    ];
     const firstKey = order.find((k) => Boolean(errors[k]));
     if (!firstKey) return;
     requestAnimationFrame(() => {
@@ -117,7 +130,9 @@ const Register = () => {
       newErrors.email = 'Format d\'email invalide (ex: nom@domaine.com).';
     }
     const phoneTrim = formData.phone.trim();
-    if (phoneTrim && phoneTrim.replace(/[^\d]/g, '').length < 7) {
+    if (!phoneTrim) {
+      newErrors.phone = 'Le numéro de téléphone est obligatoire.';
+    } else if (phoneTrim.replace(/[^\d]/g, '').length < 7) {
       newErrors.phone = 'Numéro de téléphone invalide (minimum 7 chiffres).';
     }
     if (!formData.password) {
@@ -129,6 +144,21 @@ const Register = () => {
       newErrors.confirmPassword = 'Veuillez confirmer votre mot de passe.';
     } else if (formData.password !== formData.confirmPassword) {
       newErrors.confirmPassword = 'Les deux mots de passe ne correspondent pas.';
+    }
+    if (!formData.birth_date.trim()) {
+      newErrors.birth_date = 'La date de naissance est obligatoire.';
+    }
+    if (!formData.birth_place.trim()) {
+      newErrors.birth_place = 'Le lieu de naissance est obligatoire.';
+    }
+    if (!formData.address.trim()) {
+      newErrors.address = 'L\'adresse complète est obligatoire.';
+    }
+    if (!formData.cni_number.trim()) {
+      newErrors.cni_number = 'Le numéro CNI est obligatoire.';
+    }
+    if (!formData.join_date.trim()) {
+      newErrors.join_date = 'La date d\'adhésion est obligatoire.';
     }
     if (!acceptedTerms) {
       newErrors.acceptedTerms = 'Vous devez accepter la politique de confidentialité et les conditions d\'utilisation.';
@@ -493,9 +523,9 @@ const Register = () => {
                   {fieldErrors.email && <p className="mt-1 text-xs font-semibold text-red-600 dark:text-red-400">{fieldErrors.email}</p>}
                 </div>
                 <div data-error-key="phone">
-                  <label className="block text-xs font-bold text-foreground/80 mb-1">Numéro de Téléphone</label>
+                  <label className="block text-xs font-bold text-foreground/80 mb-1">Numéro de Téléphone *</label>
                   <div className="relative">
-                    <input name="phone" value={formData.phone} onChange={handleChange} placeholder="+221 77 000 00 00" type="tel" className={`w-full pl-10 pr-4 py-3 bg-background/50 border rounded-xl text-foreground font-medium outline-none transition-all text-sm ${fieldErrors.phone ? 'border-red-500 ring-2 ring-red-500/20 focus:border-red-500' : 'border-border/60 focus:ring-2 focus:ring-primary'}`} />
+                    <input required name="phone" value={formData.phone} onChange={handleChange} placeholder="+221 77 000 00 00" type="tel" className={`w-full pl-10 pr-4 py-3 bg-background/50 border rounded-xl text-foreground font-medium outline-none transition-all text-sm ${fieldErrors.phone ? 'border-red-500 ring-2 ring-red-500/20 focus:border-red-500' : 'border-border/60 focus:ring-2 focus:ring-primary'}`} />
                     <Phone size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                   </div>
                   {fieldErrors.phone && <p className="mt-1 text-xs font-semibold text-red-600 dark:text-red-400">{fieldErrors.phone}</p>}
@@ -575,16 +605,28 @@ const Register = () => {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-foreground/80 mb-1">Date de naissance</label>
+                <div data-error-key="birth_date">
+                  <label className="block text-xs font-bold text-foreground/80 mb-1">Date de naissance *</label>
                   <CustomDatePicker
                     value={formData.birth_date}
-                    onChange={(val) => setFormData(prev => ({ ...prev, birth_date: val }))}
+                    error={Boolean(fieldErrors.birth_date)}
+                    onChange={(val) => {
+                      setFormData(prev => ({ ...prev, birth_date: val }));
+                      if (fieldErrors.birth_date) {
+                        setFieldErrors(prev => {
+                          const next = { ...prev };
+                          delete next.birth_date;
+                          return next;
+                        });
+                      }
+                    }}
                   />
+                  {fieldErrors.birth_date && <p className="mt-1 text-xs font-semibold text-red-600 dark:text-red-400">{fieldErrors.birth_date}</p>}
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-foreground/80 mb-1">Lieu de naissance</label>
-                  <input name="birth_place" value={formData.birth_place} onChange={handleChange} placeholder="Ex: Dakar" type="text" className="w-full px-3 py-2.5 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none text-sm" />
+                <div data-error-key="birth_place">
+                  <label className="block text-xs font-bold text-foreground/80 mb-1">Lieu de naissance *</label>
+                  <input required name="birth_place" value={formData.birth_place} onChange={handleChange} placeholder="Ex: Dakar" type="text" className={`w-full px-3 py-2.5 bg-background/50 border rounded-xl text-foreground font-medium outline-none transition-all text-sm ${fieldErrors.birth_place ? 'border-red-500 ring-2 ring-red-500/20 focus:border-red-500' : 'border-border/60 focus:ring-2 focus:ring-primary'}`} />
+                  {fieldErrors.birth_place && <p className="mt-1 text-xs font-semibold text-red-600 dark:text-red-400">{fieldErrors.birth_place}</p>}
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-foreground/80 mb-1">Profession</label>
@@ -592,15 +634,17 @@ const Register = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-foreground/80 mb-1">Adresse complète</label>
-                <input name="address" value={formData.address} onChange={handleChange} placeholder="Ex: Cité Keur Gorgui, Villa 123" type="text" className="w-full px-3 py-2.5 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none text-sm" />
+              <div data-error-key="address">
+                <label className="block text-xs font-bold text-foreground/80 mb-1">Adresse complète *</label>
+                <input required name="address" value={formData.address} onChange={handleChange} placeholder="Ex: Cité Keur Gorgui, Villa 123" type="text" className={`w-full px-3 py-2.5 bg-background/50 border rounded-xl text-foreground font-medium outline-none transition-all text-sm ${fieldErrors.address ? 'border-red-500 ring-2 ring-red-500/20 focus:border-red-500' : 'border-border/60 focus:ring-2 focus:ring-primary'}`} />
+                {fieldErrors.address && <p className="mt-1 text-xs font-semibold text-red-600 dark:text-red-400">{fieldErrors.address}</p>}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-foreground/80 mb-1">Numéro CNI</label>
-                  <input name="cni_number" value={formData.cni_number} onChange={handleChange} placeholder="1 234 5678 90123" type="text" className="w-full px-3 py-2.5 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none text-sm" />
+                <div data-error-key="cni_number">
+                  <label className="block text-xs font-bold text-foreground/80 mb-1">Numéro CNI *</label>
+                  <input required name="cni_number" value={formData.cni_number} onChange={handleChange} placeholder="1 234 5678 90123" type="text" className={`w-full px-3 py-2.5 bg-background/50 border rounded-xl text-foreground font-medium outline-none transition-all text-sm ${fieldErrors.cni_number ? 'border-red-500 ring-2 ring-red-500/20 focus:border-red-500' : 'border-border/60 focus:ring-2 focus:ring-primary'}`} />
+                  {fieldErrors.cni_number && <p className="mt-1 text-xs font-semibold text-red-600 dark:text-red-400">{fieldErrors.cni_number}</p>}
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-foreground/80 mb-1">Délivrance CNI</label>
@@ -631,12 +675,23 @@ const Register = () => {
                     fullWidth
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-foreground/80 mb-1">Date d'adhésion</label>
+                <div data-error-key="join_date">
+                  <label className="block text-xs font-bold text-foreground/80 mb-1">Date d'adhésion *</label>
                   <CustomDatePicker
                     value={formData.join_date}
-                    onChange={(val) => setFormData(prev => ({ ...prev, join_date: val }))}
+                    error={Boolean(fieldErrors.join_date)}
+                    onChange={(val) => {
+                      setFormData(prev => ({ ...prev, join_date: val }));
+                      if (fieldErrors.join_date) {
+                        setFieldErrors(prev => {
+                          const next = { ...prev };
+                          delete next.join_date;
+                          return next;
+                        });
+                      }
+                    }}
                   />
+                  {fieldErrors.join_date && <p className="mt-1 text-xs font-semibold text-red-600 dark:text-red-400">{fieldErrors.join_date}</p>}
                 </div>
               </div>
             </div>
