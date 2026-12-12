@@ -154,9 +154,6 @@ const Register = () => {
     if (!formData.address.trim()) {
       newErrors.address = 'L\'adresse complète est obligatoire.';
     }
-    if (!formData.cni_number.trim()) {
-      newErrors.cni_number = 'Le numéro CNI est obligatoire.';
-    }
     if (!formData.join_date.trim()) {
       newErrors.join_date = 'La date d\'adhésion est obligatoire.';
     }
@@ -641,10 +638,9 @@ const Register = () => {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div data-error-key="cni_number">
-                  <label className="block text-xs font-bold text-foreground/80 mb-1">Numéro CNI *</label>
-                  <input required name="cni_number" value={formData.cni_number} onChange={handleChange} placeholder="1 234 5678 90123" type="text" className={`w-full px-3 py-2.5 bg-background/50 border rounded-xl text-foreground font-medium outline-none transition-all text-sm ${fieldErrors.cni_number ? 'border-red-500 ring-2 ring-red-500/20 focus:border-red-500' : 'border-border/60 focus:ring-2 focus:ring-primary'}`} />
-                  {fieldErrors.cni_number && <p className="mt-1 text-xs font-semibold text-red-600 dark:text-red-400">{fieldErrors.cni_number}</p>}
+                <div>
+                  <label className="block text-xs font-bold text-foreground/80 mb-1">Numéro CNI</label>
+                  <input name="cni_number" value={formData.cni_number} onChange={handleChange} placeholder="1 234 5678 90123" type="text" className="w-full px-3 py-2.5 bg-background/50 border border-border/60 rounded-xl text-foreground font-medium focus:ring-2 focus:ring-primary outline-none text-sm" />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-foreground/80 mb-1">Délivrance CNI</label>
